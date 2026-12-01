@@ -11,17 +11,18 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT/'scripts/slurm/batching_audit.sbatch'
 
 
-@pytest.mark.parametrize(('device','arguments','exit_code'), [
-    ('gpu', ['--dry-run'], 0),
-    ('gpu', ['--vectorisation-profile', '--dry-run'], 0),
-    ('gpu', ['--dry-run', '--env-config', 'CUSTOM_ENVIRONMENT'], 0),
-    ('gpu', ['--dry-run', '--evaluation-interval-timesteps', '4096'], 0),
-    ('cpu', ['--dry-run'], 1),
-    ('no-cpu', ['--dry-run'], 1),
-    ('unavailable', ['--dry-run'], 1),
-    ('gpu', ['--not-an-audit-option'], 2),
+@pytest.mark.parametrize(('device','arguments','exit_code','profile'), [
+    ('gpu', ['--dry-run'], 0, None),
+    ('gpu', ['--dry-run'], 0, 'vectorisation'),
+    ('gpu', ['--dry-run'], 0, 'chunks'),
+    ('gpu', ['--dry-run', '--env-config', 'CUSTOM_ENVIRONMENT'], 0, None),
+    ('gpu', ['--dry-run', '--evaluation-interval-timesteps', '4096'], 0, None),
+    ('cpu', ['--dry-run'], 1, None),
+    ('no-cpu', ['--dry-run'], 1, None),
+    ('unavailable', ['--dry-run'], 1, None),
+    ('gpu', ['--not-an-audit-option'], 2, None),
 ])
-def test_batch_wrapper_saves_outputs_and_propagates_failures(tmp_path, device, arguments, exit_code):
+def test_batch_wrapper_saves_outputs_and_propagates_failures(tmp_path, device, arguments, exit_code, profile):
     binaries = tmp_path/'bin'
     binaries.mkdir()
     for name, content in {
@@ -70,9 +71,10 @@ def test_batch_wrapper_saves_outputs_and_propagates_failures(tmp_path, device, a
                        MYCORMARL_PYTHON=str(python_wrapper), TEST_REAL_PYTHON=sys.executable,
                        TEST_JAX_PATH=str(tmp_path), SLURM_TMPDIR=str(scratch),
                        TEST_DEVICE=device, PATH=str(binaries)+os.pathsep+os.environ['PATH'])
-    profiling = '--vectorisation-profile' in arguments
-    script = ROOT/'scripts/slurm/vectorisation_audit.sbatch' if profiling else SCRIPT
-    submitted_arguments = [a for a in arguments if a != '--vectorisation-profile']
+    profiling = profile is not None
+    launchers = {'vectorisation': 'vectorisation_audit.sbatch', 'chunks': 'chunk_size_audit.sbatch'}
+    script = ROOT/'scripts/slurm'/launchers[profile] if profiling else SCRIPT
+    submitted_arguments = arguments
     result = subprocess.run(['bash', str(script), str(output), *submitted_arguments],
                             env=environment, capture_output=True, text=True)
     assert result.returncode == exit_code, result.stderr + result.stdout
@@ -93,7 +95,14 @@ def test_batch_wrapper_saves_outputs_and_propagates_failures(tmp_path, device, a
         assert runtime['callback_cpu_devices'] > 0
         manifest = json.loads((job/'audit/manifest.json').read_text())
         if profiling:
-            assert len(manifest['cases']) == 6
+            assert len(manifest['cases']) == (3 if profile == 'chunks' else 6)
+            if profile == 'chunks':
+                assert {c['chunk_updates'] for c in manifest['cases']} == {128,256,448}
+                assert all(c['num_envs'] == 32 and c['num_steps'] == 128
+                           and c['updates'] == 1792 and not c['trace']
+                           and c['update_epochs'] == 4 and c['num_minibatches'] == 4
+                           and c['seed'] == 42 and c['environment']['max_steps'] == 14600
+                           for c in manifest['cases'])
             assert '--evaluation-interval-timesteps' not in runtime['audit_arguments']
         else:
             assert len(manifest['runs']) == 18
@@ -113,7 +122,8 @@ def test_batch_wrapper_saves_outputs_and_propagates_failures(tmp_path, device, a
         temporary_config = Path(runtime['audit_arguments'][1])
         assert runtime['audit_arguments'][0] == '--env-config'
         assert not temporary_config.exists()
-        assert ('"cases": 6' if profiling else '"runs": 18') in log
+        expected_count = 3 if profile == 'chunks' else 6
+        assert (f'"cases": {expected_count}' if profiling else '"runs": 18') in log
         # A second invocation must not overwrite the same job's retained files.
         duplicate = subprocess.run(['bash', str(SCRIPT), str(output), '--dry-run'],
                                    env=environment, capture_output=True, text=True)

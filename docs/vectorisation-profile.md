@@ -138,3 +138,53 @@ python scripts/profile_vectorisation.py --output-dir /tmp/mycormarl-profile-smok
 Without `--allow-cpu`, execution rejects CPU results. A dry run does not initialise
 a device or allocate a grid. Local tests compare final state across chunk sizes and
 exercise actual trace generation; they do not simulate GPU performance.
+
+## Follow-up: larger chunks at 32 environments
+
+Use [the chunk-size launcher](../scripts/slurm/chunk_size_audit.sbatch) to compare
+128, 256 and 448 updates per compiled chunk at 32 environments:
+
+```bash
+sbatch --exclude=gpuhost007 scripts/slurm/chunk_size_audit.sbatch \
+  /home/users/campbeis/jax-chunks
+```
+
+The node exclusion is a temporary workaround for the GPU/driver errors observed
+on gpuhost007; omit it after the node is confirmed healthy.
+
+All three cases use 128 rollout steps, four epochs, four minibatches and seed 42.
+The production grid and 14,600-step episode horizon are unchanged. Profiler traces
+are disabled. Each case runs **1,792 PPO updates** (7,340,032 environment
+transitions). This budget divides evenly across all three chunk sizes: 14, 7 and
+4 chunks, respectively. After excluding the first execution, that leaves 13, 6
+and 3 warmed measurements. Compare the three cases using this common budget.
+The normal episode horizon and auto-reset semantics still apply; this longer
+trial covers many episodes and retains all numerical qualification checks.
+
+At the previous 32-environment rate of about 0.665 seconds per PPO update plus
+roughly five seconds of host/checkpoint overhead per chunk, the estimated
+checkpoint intervals are:
+
+| Updates per chunk | Transitions per chunk | Estimated checkpoint interval |
+|---:|---:|---:|
+| 128 | 524,288 | 1.5 minutes |
+| 256 | 1,048,576 | 2.9 minutes |
+| 448 | 1,835,008 | 5.0 minutes |
+
+These are estimates from the earlier short run, not a wall-clock checkpoint
+schedule. Actual intervals can change with biological state, numerical work,
+compilation, memory use and filesystem performance. The larger chunks are new
+GPU trials; their throughput and memory requirements have not yet been measured.
+The whole three-case audit is roughly an hour of compiled execution at the old
+rate, before compilation and output overhead; the launcher retains its two-hour
+limit. More work can be lost on interruption with a longer checkpoint interval.
+
+Output structure and timing definitions are identical to the main profile.
+Compare `warmed_pipeline_transitions_per_second` alongside checkpoint costs and
+reported peak memory. A larger chunk also means a longer interval between
+resumable checkpoints. This experiment changes chunk/checkpoint frequency only;
+it does not add an independent checkpoint schedule or alter numerical checks.
+
+Append `--dry-run` to verify the three-case plan. Remaining arguments can override
+defaults, for example `--updates 3584` for a longer trial; the existing requirement
+of at least three whole chunks per case still applies.
