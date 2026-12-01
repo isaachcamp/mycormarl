@@ -364,6 +364,14 @@ def test_rollout_distinguishes_death_transition_from_dead_padding():
     assert not jnp.any(plant.bootstrap_valid)
     assert not jnp.any(plant.gae_trace_continues)
     train_states = output["runner_state"][0]
+    # The declared single-optimizer guard omits this isolated death target;
+    # retain that fact explicitly instead of reporting zero loss as success.
+    metrics = output['metrics'][PLANT]
+    assert jnp.sum(metrics.skipped_minibatches) == 1
+    assert jnp.sum(metrics.omitted_critic_samples) == 1
+    assert jnp.all(metrics.gradient_norm == 0.)
+    assert jnp.all(metrics.raw_value_mse > 0.)
+    assert not jnp.any(metrics.explained_variance_defined)
     assert train_states[PLANT].step == 0
     assert train_states[FUNGUS].step == 1
 

@@ -1,0 +1,227 @@
+{
+  "metadata": {
+    "source_tree_sha256": "dba0c68633682bdffad56c8d1fcab880855ab7f24b10d5ac52dfba2a748cebe0",
+    "configuration": {
+      "environment": {
+        "max_steps": 2,
+        "dt": 0.025,
+        "allocation_rate_step": 0.02,
+        "allocation_max_substeps": 65536,
+        "consumer_mode": "mixed",
+        "soil_radius_cm": 0.2,
+        "soil_depth_cm": 0.2,
+        "radial_interval_cm": 0.1,
+        "depth_interval_cm": 0.1,
+        "initial_solution_p_um": 1.0,
+        "initial_solution_p_depth_profile": null,
+        "phosphate_diffusion_coefficient_cm2_s": 1e-05,
+        "b_p": 239.0,
+        "phosphate_impedance_factor": 0.308,
+        "diffusion_cfl_safety": 0.8,
+        "uptake_reference_time_days": 1.0,
+        "uptake_transition_exponent": 2.0,
+        "theta_water": 0.3
+      },
+      "species": {
+        "plant": {
+          "initial_biomass": 0.01,
+          "initial_c_pool": null,
+          "initial_p_pool": null,
+          "kleaf": 0.68,
+          "kfroot": 0.18,
+          "amass": 0.05,
+          "jmax": 3.26e-06,
+          "km": 0.0058,
+          "root_radius": 0.01,
+          "specific_root_length": 25434.3,
+          "root_length_density": 1.0,
+          "beta_root_distribution": 0.96,
+          "max_rooting_depth_cm": 150.0,
+          "gamma_c": 0.402,
+          "gamma_p": 1.92,
+          "reproduction_cost_scale": 1.0,
+          "kappa_c": 0.007,
+          "kappa_p": 0.0,
+          "death_fraction": 0.2,
+          "biomass_cap": 50.0,
+          "biomass_observation_reference": 50.0
+        },
+        "fungus": {
+          "initial_biomass": 0.001,
+          "initial_c_pool": null,
+          "initial_p_pool": null,
+          "gamma_c": 0.5,
+          "gamma_p": 1.3,
+          "reproduction_cost_scale": 1.0,
+          "kappa_c": 0.015,
+          "kappa_p": 0.0,
+          "death_fraction": 0.05,
+          "hyphal_radius": 0.0005,
+          "hyphal_tissue_carbon_density": 0.1155,
+          "saturation_density": 2000.0,
+          "jmax": 3.26e-06,
+          "km": 0.0058,
+          "irm_fraction": 0.0
+        }
+      },
+      "ppo": {
+        "TOTAL_TIMESTEPS": 8,
+        "NUM_STEPS": 2,
+        "NUM_ENVS": 1,
+        "NUM_ACTORS": 2,
+        "UPDATE_EPOCHS": 1,
+        "NUM_MINIBATCHES": 1,
+        "DISCOUNT_HALF_LIFE_DAYS": null,
+        "GAE_LAMBDA": 0.95,
+        "VF_COEF": 0.5,
+        "CLIP_EPS": 0.2,
+        "ACTIVATION": "tanh",
+        "LR": 0.0,
+        "PLANT_INITIAL_TRADE": 0.05,
+        "FUNGUS_INITIAL_TRADE": 0.75,
+        "NORMALIZE_CRITIC_TARGETS": true,
+        "FINITE_HORIZON_RETURNS": true,
+        "TRADE_ONLY": false
+      },
+      "seed": 19
+    },
+    "actor_interface_version": "three-latent-stoichiometric-rate-v2",
+    "environment_state_schema_version": "state-v2",
+    "actor_configuration": {
+      "activation": "tanh",
+      "trade_only": false
+    },
+    "critic_configuration": {
+      "output_units": "raw_returns",
+      "normalization": "loss_only",
+      "clipping_units": "raw_returns"
+    },
+    "random_streams": {
+      "derivation_version": "named-prng-v1",
+      "master_seed": 19,
+      "paired_streams": [],
+      "streams": {
+        "plant_initialization": [
+          797534506,
+          3371722600
+        ],
+        "fungal_initialization": [
+          960731657,
+          2365442130
+        ],
+        "policy_action_sampling": [
+          1083612357,
+          356410351
+        ],
+        "environment_variation": [
+          586508517,
+          1145663198
+        ],
+        "minibatch_ordering": [
+          3060028648,
+          1855220153
+        ]
+      }
+    },
+    "source_revision": "unknown",
+    "dependencies": {
+      "jax": "0.9.0",
+      "jaxlib": "0.9.0",
+      "flax": "0.12.3",
+      "optax": "0.2.6",
+      "jaxmarl": "0.0.2"
+    },
+    "python_version": "3.12.9",
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "devices": [
+      {
+        "id": 0,
+        "platform": "cpu",
+        "kind": "cpu"
+      }
+    ]
+  },
+  "observations": [
+    {
+      "agent": "plant",
+      "production_trajectory_matches_raw_head": true,
+      "parameters_unchanged": true,
+      "same_observation": [
+        [
+          0.20000000298023224,
+          0.30000001192092896,
+          0.4000000059604645,
+          0.5,
+          1.0
+        ]
+      ],
+      "network_output_before": [
+        0.19951406121253967
+      ],
+      "network_output_after": [
+        0.19951406121253967
+      ],
+      "raw_value_before": [
+        0.19951406121253967
+      ],
+      "raw_value_after": [
+        0.19951406121253967
+      ],
+      "raw_value_change": [
+        0.0
+      ],
+      "normalizer_before": {
+        "count": 0.0,
+        "mean": 0.0,
+        "mean_square": 0.0
+      },
+      "normalizer_after": {
+        "count": 8.0,
+        "mean": 0.0076852887868881226,
+        "mean_square": 0.00011812732554972172
+      }
+    },
+    {
+      "agent": "fungus",
+      "production_trajectory_matches_raw_head": true,
+      "parameters_unchanged": true,
+      "same_observation": [
+        [
+          0.20000000298023224,
+          0.30000001192092896,
+          0.4000000059604645,
+          0.5,
+          1.0
+        ]
+      ],
+      "network_output_before": [
+        -0.04011842608451843
+      ],
+      "network_output_after": [
+        -0.04011842608451843
+      ],
+      "raw_value_before": [
+        -0.04011842608451843
+      ],
+      "raw_value_after": [
+        -0.04011842608451843
+      ],
+      "raw_value_change": [
+        0.0
+      ],
+      "normalizer_before": {
+        "count": 0.0,
+        "mean": 0.0,
+        "mean_square": 0.0
+      },
+      "normalizer_after": {
+        "count": 8.0,
+        "mean": -1.2660311767831445e-05,
+        "mean_square": 3.2056993171103443e-10
+      }
+    }
+  ],
+  "normalization_contract": "raw_head_loss_only",
+  "interpretation": "PASS: changing loss statistics preserves raw predictions at LR=0; production rollout values match the raw network head.",
+  "evidence_context": "Executed against an isolated export of the staged audit commit, based on 3d5b092; source hash identifies that package independently of the baseline worktree."
+}
