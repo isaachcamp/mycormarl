@@ -1,0 +1,29 @@
+[
+  {
+    "id": "n32-c128",
+    "total_transitions": 7340032,
+    "total_chunks": 14,
+    "training_call_transitions_per_second": 4633.470075374807,
+    "mean_warmed_chunk_cycle_seconds": 112.63050119346903,
+    "execution_fraction_of_training_call": 0.8337050626178034,
+    "warmed_execution_fraction_of_pipeline": 0.8430240555065518
+  },
+  {
+    "id": "n32-c256",
+    "total_transitions": 7340032,
+    "total_chunks": 7,
+    "training_call_transitions_per_second": 4942.734325142432,
+    "mean_warmed_chunk_cycle_seconds": 213.09707360552662,
+    "execution_fraction_of_training_call": 0.8797156334511006,
+    "warmed_execution_fraction_of_pipeline": 0.8854792058029947
+  },
+  {
+    "id": "n32-c448",
+    "total_transitions": 7340032,
+    "total_chunks": 4,
+    "training_call_transitions_per_second": 5081.975489814913,
+    "mean_warmed_chunk_cycle_seconds": 359.46608272831264,
+    "execution_fraction_of_training_call": 0.91442200582809,
+    "warmed_execution_fraction_of_pipeline": 0.9400337854778664
+  }
+]

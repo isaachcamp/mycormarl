@@ -1,0 +1,113 @@
+[
+  {
+    "id": "n32-c128",
+    "num_envs": 32,
+    "num_steps": 128,
+    "chunk_updates": 128,
+    "seed": 42,
+    "batch_size": 4096,
+    "completed_updates": 1792,
+    "training_wall_seconds": 1584.132816354977,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "warmed_chunks": 13,
+    "warmed_transitions": 6815744,
+    "warmed_environment_transitions_per_second": 5521.714321091275,
+    "warmed_pipeline_transitions_per_second": 4654.938000314974,
+    "phase_seconds": {
+      "compile": 23.27881355100544,
+      "execution": 1320.6995488541434,
+      "host_validation": 66.33151877997443,
+      "metrics": 29.84593303297879,
+      "checkpoint": 139.61432764900383
+    },
+    "warmed_phase_seconds": {
+      "execution": 1234.3528845680994,
+      "host_validation": 66.07317016198067,
+      "metrics": 27.47368610900594,
+      "checkpoint": 136.21391906501958
+    },
+    "peak_device_bytes_in_use": 3634375168,
+    "checkpoint_bytes": 768236125,
+    "trace_directory": null
+  },
+  {
+    "id": "n32-c256",
+    "num_envs": 32,
+    "num_steps": 128,
+    "chunk_updates": 256,
+    "seed": 42,
+    "batch_size": 4096,
+    "completed_updates": 1792,
+    "training_wall_seconds": 1485.0144711729954,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "warmed_chunks": 6,
+    "warmed_transitions": 6291456,
+    "warmed_environment_transitions_per_second": 5557.046881485187,
+    "warmed_pipeline_transitions_per_second": 4920.649459227512,
+    "phase_seconds": {
+      "compile": 22.64690003101714,
+      "execution": 1306.3904461920029,
+      "host_validation": 53.78737669397378,
+      "metrics": 30.746575050870888,
+      "checkpoint": 67.84198747796472
+    },
+    "warmed_phase_seconds": {
+      "execution": 1132.1581649709842,
+      "host_validation": 53.562172868987545,
+      "metrics": 26.330252000887413,
+      "checkpoint": 66.52190325694392
+    },
+    "peak_device_bytes_in_use": 3634453504,
+    "checkpoint_bytes": 768236126,
+    "trace_directory": null
+  },
+  {
+    "id": "n32-c448",
+    "num_envs": 32,
+    "num_steps": 128,
+    "chunk_updates": 448,
+    "seed": 42,
+    "batch_size": 4096,
+    "completed_updates": 1792,
+    "training_wall_seconds": 1444.32652512996,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "warmed_chunks": 3,
+    "warmed_transitions": 5505024,
+    "warmed_environment_transitions_per_second": 5430.459514412897,
+    "warmed_pipeline_transitions_per_second": 5104.815414217852,
+    "phase_seconds": {
+      "compile": 22.789642135961913,
+      "execution": 1320.7239581800532,
+      "host_validation": 1.0356516760075465,
+      "metrics": 31.221565893967636,
+      "checkpoint": 64.67916780069936
+    },
+    "warmed_phase_seconds": {
+      "execution": 1013.730787493987,
+      "host_validation": 0.7796338549815118,
+      "metrics": 23.19063252885826,
+      "checkpoint": 40.693063448765315
+    },
+    "peak_device_bytes_in_use": 3634598144,
+    "checkpoint_bytes": 768236126,
+    "trace_directory": null
+  }
+]

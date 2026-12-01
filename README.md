@@ -72,6 +72,8 @@ minibatches, with an independent episode horizon. See the
 fixed-batch/fixed-rollout sweeps, timing and evaluation evidence. The
 [vectorisation profile](docs/vectorisation-profile.md) adds an Orchid job for
 compiled-chunk comparisons, host/checkpoint timings and JAX traces.
+The [optimisation experiment summary](docs/optimisation-experiments.md) consolidates
+the CPU audit, production A100 batching, bottleneck review and large-chunk results.
 
 Training now writes compact metrics and resumable checkpoints in bounded
 chunks. See [training history and restart](docs/training-history.md) for

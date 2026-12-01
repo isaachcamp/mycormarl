@@ -48,7 +48,7 @@ def main() -> None:
         help="Treat the declared episode horizon as the PPO return boundary.",
     )
     parser.add_argument('--run-dir', type=Path, help='Metrics and resumable checkpoint directory.')
-    parser.add_argument('--chunk-updates', type=int, default=10)
+    parser.add_argument('--chunk-updates', type=int, default=256)
     continuation = parser.add_mutually_exclusive_group()
     continuation.add_argument('--resume', action='store_true', help='Resume latest checkpoint in run-dir.')
     continuation.add_argument('--resume-from', type=Path, help='Explicit checkpoint, e.g. previous.msgpack.')

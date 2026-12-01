@@ -25,6 +25,7 @@ record existing model decisions retrospectively, with their recording date.
 | [0020](0020-use-three-rate-actions-and-stoichiometric-reproductive-output.md) | Three-rate coupled allocation, stoichiometric reproductive output and declared static intensity |
 | [0021](0021-treat-internal-transport-capacity-as-non-limiting.md) | Non-limiting internal transport capacity; density loss does not add throughput limits or compensatory carbon costs |
 | [0022](0022-separate-fine-root-mortality-from-persistent-backbone-connectivity.md) | No fine-root density floor; implicit persistent backbone and nearest root-containing cell for fungal cost distance |
+| [0023](0023-use-256-update-training-chunks.md) | 256-update training chunks: shorter checkpoint recovery interval for a small measured runtime penalty |
 
 The assumption catalogue, equations, units and parameter provenance belong in
 the [model overview](../model-overview.md), [growth model](../growth-model.md),

@@ -1,0 +1,224 @@
+[
+  {
+    "id": "n16-c1",
+    "num_envs": 16,
+    "num_steps": 128,
+    "chunk_updates": 1,
+    "seed": 42,
+    "batch_size": 2048,
+    "completed_updates": 32,
+    "training_wall_seconds": 108.57621563097928,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "warmed_chunks": 30,
+    "warmed_transitions": 61440,
+    "warmed_environment_transitions_per_second": 5458.78477266937,
+    "warmed_pipeline_transitions_per_second": 774.9864128938838,
+    "phase_seconds": {
+      "compile": 19.151864173996728,
+      "execution": 11.645297912182286,
+      "host_validation": 4.234519326884765,
+      "metrics": 0.7461377939907834,
+      "checkpoint": 63.908678529958706
+    },
+    "warmed_phase_seconds": {
+      "execution": 11.255252324219327,
+      "host_validation": 4.093608588911593,
+      "metrics": 0.6124991149990819,
+      "checkpoint": 63.29547637299402
+    },
+    "peak_device_bytes_in_use": 1841850112,
+    "checkpoint_bytes": 384234026,
+    "trace_directory": "/home/users/campbeis/jax-vectorisation/job-9689183/audit/n16-c1/trace"
+  },
+  {
+    "id": "n16-c4",
+    "num_envs": 16,
+    "num_steps": 128,
+    "chunk_updates": 4,
+    "seed": 42,
+    "batch_size": 2048,
+    "completed_updates": 32,
+    "training_wall_seconds": 70.89914100099122,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "warmed_chunks": 6,
+    "warmed_transitions": 49152,
+    "warmed_environment_transitions_per_second": 5617.589623467715,
+    "warmed_pipeline_transitions_per_second": 1585.0709305431485,
+    "phase_seconds": {
+      "compile": 18.888054623967037,
+      "execution": 10.199896894977428,
+      "host_validation": 0.9844747140887193,
+      "metrics": 0.7178016901016235,
+      "checkpoint": 22.843778949056286
+    },
+    "warmed_phase_seconds": {
+      "execution": 8.749660137982573,
+      "host_validation": 0.8451265980838798,
+      "metrics": 0.4162663450697437,
+      "checkpoint": 20.988314427086152
+    },
+    "peak_device_bytes_in_use": 1841894400,
+    "checkpoint_bytes": 384234026,
+    "trace_directory": "/home/users/campbeis/jax-vectorisation/job-9689183/audit/n16-c4/trace"
+  },
+  {
+    "id": "n32-c1",
+    "num_envs": 32,
+    "num_steps": 128,
+    "chunk_updates": 1,
+    "seed": 42,
+    "batch_size": 4096,
+    "completed_updates": 32,
+    "training_wall_seconds": 202.36109227105044,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "warmed_chunks": 30,
+    "warmed_transitions": 122880,
+    "warmed_environment_transitions_per_second": 6063.460238211733,
+    "warmed_pipeline_transitions_per_second": 755.0344652544727,
+    "phase_seconds": {
+      "compile": 22.50306193099823,
+      "execution": 20.956252121017314,
+      "host_validation": 7.498689606960397,
+      "metrics": 0.812727743119467,
+      "checkpoint": 137.21729263407178
+    },
+    "warmed_phase_seconds": {
+      "execution": 20.26565610599937,
+      "host_validation": 7.234000903961714,
+      "metrics": 0.6543660251190886,
+      "checkpoint": 134.5706322020851
+    },
+    "peak_device_bytes_in_use": 3634156544,
+    "checkpoint_bytes": 768236122,
+    "trace_directory": "/home/users/campbeis/jax-vectorisation/job-9689183/audit/n32-c1/trace"
+  },
+  {
+    "id": "n32-c4",
+    "num_envs": 32,
+    "num_steps": 128,
+    "chunk_updates": 4,
+    "seed": 42,
+    "batch_size": 4096,
+    "completed_updates": 32,
+    "training_wall_seconds": 97.10617426998215,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "warmed_chunks": 6,
+    "warmed_transitions": 98304,
+    "warmed_environment_transitions_per_second": 6160.916042573865,
+    "warmed_pipeline_transitions_per_second": 2156.339831240349,
+    "phase_seconds": {
+      "compile": 22.51513465802418,
+      "execution": 18.609381712041795,
+      "host_validation": 1.6977200499968603,
+      "metrics": 0.7594355239416473,
+      "checkpoint": 31.581402615993284
+    },
+    "warmed_phase_seconds": {
+      "execution": 15.956068760016933,
+      "host_validation": 1.4403283799765632,
+      "metrics": 0.43630583595950156,
+      "checkpoint": 27.744141453993507
+    },
+    "peak_device_bytes_in_use": 3634239488,
+    "checkpoint_bytes": 768236122,
+    "trace_directory": "/home/users/campbeis/jax-vectorisation/job-9689183/audit/n32-c4/trace"
+  },
+  {
+    "id": "n64-c1",
+    "num_envs": 64,
+    "num_steps": 128,
+    "chunk_updates": 1,
+    "seed": 42,
+    "batch_size": 8192,
+    "completed_updates": 32,
+    "training_wall_seconds": 432.3531314220163,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "warmed_chunks": 30,
+    "warmed_transitions": 245760,
+    "warmed_environment_transitions_per_second": 6435.4013996736485,
+    "warmed_pipeline_transitions_per_second": 637.6785765901793,
+    "phase_seconds": {
+      "compile": 20.865012059977744,
+      "execution": 39.47382169100456,
+      "host_validation": 21.52731797308661,
+      "metrics": 0.7372696400852874,
+      "checkpoint": 334.09747321507894
+    },
+    "warmed_phase_seconds": {
+      "execution": 38.18876006902428,
+      "host_validation": 21.0005092190695,
+      "metrics": 0.6023812330677174,
+      "checkpoint": 325.57877443311736
+    },
+    "peak_device_bytes_in_use": 7218960640,
+    "checkpoint_bytes": 1536240358,
+    "trace_directory": "/home/users/campbeis/jax-vectorisation/job-9689183/audit/n64-c1/trace"
+  },
+  {
+    "id": "n64-c4",
+    "num_envs": 64,
+    "num_steps": 128,
+    "chunk_updates": 4,
+    "seed": 42,
+    "batch_size": 8192,
+    "completed_updates": 32,
+    "training_wall_seconds": 184.85702720697736,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "warmed_chunks": 6,
+    "warmed_transitions": 196608,
+    "warmed_environment_transitions_per_second": 6486.2527328160495,
+    "warmed_pipeline_transitions_per_second": 1607.2244720127583,
+    "phase_seconds": {
+      "compile": 21.374113522993866,
+      "execution": 35.342834333947394,
+      "host_validation": 3.4766976018436253,
+      "metrics": 0.7705371189513244,
+      "checkpoint": 92.86354284011759
+    },
+    "warmed_phase_seconds": {
+      "execution": 30.31149233598262,
+      "host_validation": 3.0210677818395197,
+      "metrics": 0.44943709194194525,
+      "checkpoint": 88.51536305213813
+    },
+    "peak_device_bytes_in_use": 7218948864,
+    "checkpoint_bytes": 1536240358,
+    "trace_directory": "/home/users/campbeis/jax-vectorisation/job-9689183/audit/n64-c4/trace"
+  }
+]
