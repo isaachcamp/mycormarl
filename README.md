@@ -72,6 +72,8 @@ minibatches, with an independent episode horizon. See the
 fixed-batch/fixed-rollout sweeps, timing and evaluation evidence. The
 [PPO correctness audit](docs/ppo-correctness-audit.md) maps test coverage, retained
 diagnostics, and the critic-normalization correction. The
+[qualified learning baseline](docs/learning-baseline.md) defines the multi-seed
+study, numerical gates, retained accounts and Orchid submission/resume commands. The
 [vectorisation profile](docs/vectorisation-profile.md) adds an Orchid job for
 compiled-chunk comparisons, host/checkpoint timings and JAX traces.
 The [optimisation experiment summary](docs/optimisation-experiments.md) consolidates

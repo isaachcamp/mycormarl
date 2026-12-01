@@ -1,0 +1,103 @@
+{
+  "identity": {
+    "source_tree_sha256": "b06e3147f575090eb0cabe03da8ea5cbaa8cd8ff099aa34f2ca23798a322f30f",
+    "script_sha256": "c19bc73f000bd00c696d55cbc63b21264faee591ab11e2c65cdcea94efc75711",
+    "dependencies": {
+      "jax": "0.9.0",
+      "jaxlib": "0.9.0",
+      "flax": "0.12.3",
+      "optax": "0.2.6",
+      "jaxmarl": "0.0.2"
+    },
+    "configuration": {
+      "environment": {
+        "max_steps": 14600,
+        "dt": 0.025,
+        "allocation_rate_step": 0.02,
+        "allocation_max_substeps": 65536,
+        "consumer_mode": "mixed",
+        "soil_radius_cm": 50.0,
+        "soil_depth_cm": 100.0,
+        "radial_interval_cm": 0.05,
+        "depth_interval_cm": 0.05,
+        "initial_solution_p_um": 1.0,
+        "initial_solution_p_depth_profile": null,
+        "phosphate_diffusion_coefficient_cm2_s": 1e-05,
+        "b_p": 239.0,
+        "phosphate_impedance_factor": 0.308,
+        "diffusion_cfl_safety": 0.8,
+        "uptake_reference_time_days": 1.0,
+        "uptake_transition_exponent": 2.0,
+        "theta_water": 0.3
+      },
+      "ppo": {
+        "TOTAL_TIMESTEPS": 1835008,
+        "RUN_TIMESTEPS": null,
+        "NUM_STEPS": 128,
+        "NUM_ENVS": 32,
+        "NUM_ACTORS": 2,
+        "UPDATE_EPOCHS": 4,
+        "NUM_MINIBATCHES": 4,
+        "DISCOUNT_HALF_LIFE_DAYS": null,
+        "GAE_LAMBDA": 0.95,
+        "VF_COEF": 0.5,
+        "CLIP_EPS": 0.2,
+        "ACTIVATION": "tanh",
+        "LR": 0.00025,
+        "PLANT_INITIAL_TRADE": 0.05,
+        "FUNGUS_INITIAL_TRADE": 0.75,
+        "NORMALIZE_CRITIC_TARGETS": true,
+        "FINITE_HORIZON_RETURNS": true,
+        "TRADE_ONLY": false
+      },
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "chunk_updates": 256,
+      "evaluation_seed": 10000,
+      "evaluation_episodes": 1,
+      "skip_refinement": false,
+      "allow_cpu": false,
+      "initial_stock_protocol": "freeze_baseline_reset_pools",
+      "static_reference_reproduction_share": 0.99,
+      "relative_refinement_tolerance": 0.05
+    }
+  },
+  "cases": [
+    {
+      "id": "seed-42",
+      "seed": 42
+    },
+    {
+      "id": "seed-43",
+      "seed": 43
+    },
+    {
+      "id": "seed-44",
+      "seed": 44
+    }
+  ],
+  "environment": {
+    "max_steps": 14600,
+    "dt": 0.025,
+    "allocation_rate_step": 0.02,
+    "allocation_max_substeps": 65536,
+    "consumer_mode": "mixed",
+    "soil_radius_cm": 50.0,
+    "soil_depth_cm": 100.0,
+    "radial_interval_cm": 0.05,
+    "depth_interval_cm": 0.05,
+    "initial_solution_p_um": 1.0,
+    "initial_solution_p_depth_profile": null,
+    "phosphate_diffusion_coefficient_cm2_s": 1e-05,
+    "b_p": 239.0,
+    "phosphate_impedance_factor": 0.308,
+    "diffusion_cfl_safety": 0.8,
+    "uptake_reference_time_days": 1.0,
+    "uptake_transition_exponent": 2.0,
+    "theta_water": 0.3
+  },
+  "source_revision": "602be9133103e1050855b2621c4e447af5fc80a8"
+}

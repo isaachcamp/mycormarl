@@ -1,0 +1,23 @@
+{
+  "status": "rejected",
+  "failure": {
+    "reason": "biomass_guard_contact",
+    "episode": 1,
+    "seed": 42,
+    "protocol": "latent-location",
+    "step": 13815,
+    "time_days": 345.375,
+    "state": {
+      "fungus_biomass_g": 6.542945384979248,
+      "fungus_c_pool": 0.23084482550621033,
+      "fungus_p_pool": 2.984210729598999,
+      "plant_biomass_g": 50.0,
+      "plant_c_pool": 5.328979015350342,
+      "plant_p_pool": 6.841556072235107
+    },
+    "allocation_converged": true,
+    "biomass_guard_contact": true
+  },
+  "interpretation": "Invalid trajectory; no fitness accepted as a learning result.",
+  "wall_seconds": 205.66562624974176
+}

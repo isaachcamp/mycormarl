@@ -14,7 +14,7 @@
 set -euo pipefail
 
 if [[ $# -lt 1 ]]; then
-    printf 'Usage: sbatch %s OUTPUT_ROOT [--vectorisation-profile] [audit arguments...]\n' "$0" >&2
+    printf 'Usage: sbatch %s OUTPUT_ROOT [--vectorisation-profile|--learning-baseline] [audit arguments...]\n' "$0" >&2
     exit 2
 fi
 : "${SLURM_JOB_ID:?Submit this script with sbatch}"
@@ -31,6 +31,9 @@ shift
 audit_script="scripts/sweep_ppo.py"
 if [[ "${1:-}" == "--vectorisation-profile" ]]; then
     audit_script="scripts/profile_vectorisation.py"
+    shift
+elif [[ "${1:-}" == "--learning-baseline" ]]; then
+    audit_script="scripts/learning_baseline.py"
     shift
 fi
 mkdir -p "$output_root"
@@ -51,6 +54,21 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 printf 'Job log: %s/job.log\n' "$job_dir"
 exec > "$job_dir/job.log" 2>&1
+
+study_dir="$job_dir/audit"
+if [[ -n "${MYCORMARL_BASELINE_RESUME_DIR:-}" ]]; then
+    if [[ "$audit_script" != "scripts/learning_baseline.py" ]]; then
+        printf 'MYCORMARL_BASELINE_RESUME_DIR requires the learning baseline launcher\n' >&2
+        exit 2
+    fi
+    study_dir="$(cd "$MYCORMARL_BASELINE_RESUME_DIR" && pwd -P)"
+    if [[ ! -f "$study_dir/manifest.json" ]]; then
+        printf 'No baseline manifest in %s\n' "$study_dir" >&2
+        exit 2
+    fi
+    set -- "$@" --resume
+fi
+printf '%s\n' "$study_dir" > "$job_dir/study-directory.txt"
 
 export PYTHONUNBUFFERED=1
 export JAX_PLATFORMS=cuda,cpu
@@ -132,4 +150,4 @@ if not callback_cpus:
 print(f'JAX GPU: {devices[0].device_kind}; callback CPUs: {len(callback_cpus)}', flush=True)
 PY
 
-srun --unbuffered "$python_bin" "$audit_script" "$@" --output-dir "$job_dir/audit"
+srun --unbuffered "$python_bin" "$audit_script" "$@" --output-dir "$study_dir"

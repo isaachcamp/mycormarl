@@ -1,0 +1,6 @@
+{
+  "source_tree_sha256": "2ec331be6d14b056c8cf723a5f1df1e283037bb8857fe75f691ce5f3d47d1f86",
+  "archive_sha256": "acaafe9286c1041d3bf69672f1720a99ff4f80345fc8de87a767ee55b607101b",
+  "python_module_count": 36,
+  "provenance": "Verified reconstruction of the pre-stage-reporting package; package hash matches the running experiment configuration exactly. Not a live process capture."
+}
