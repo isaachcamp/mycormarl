@@ -70,6 +70,8 @@ The CLI baseline is 16 environments × 128 rollout steps, four epochs and four
 minibatches, with an independent episode horizon. See the
 [PPO batching audit](docs/ppo-batching-audit.md) for configuration previews,
 fixed-batch/fixed-rollout sweeps, timing and evaluation evidence. The
+[PPO correctness audit](docs/ppo-correctness-audit.md) maps test coverage, retained
+diagnostics, and the critic-normalization correction. The
 [vectorisation profile](docs/vectorisation-profile.md) adds an Orchid job for
 compiled-chunk comparisons, host/checkpoint timings and JAX traces.
 The [optimisation experiment summary](docs/optimisation-experiments.md) consolidates

@@ -150,6 +150,44 @@ def masked_normalize(values: jax.Array, mask: jax.Array) -> jax.Array:
     return jnp.where(mask, normalized, 0.0)
 
 
+def policy_ratio_diagnostics(log_probability, old_log_probability, valid, clip_eps):
+    """Masked PPO ratio diagnostics in nats; k1 can be negative on a sample.
+
+    k3 = exp(log_ratio) - 1 - log_ratio is nonnegative per sample. Clip fraction
+    counts ratios outside the clip interval, not only active surrogate clipping.
+    Mask before exponentiation so irrelevant padded values cannot overflow.
+    """
+    log_ratio = jnp.where(valid, log_probability - old_log_probability, 0.0)
+    ratio_minus_one = jnp.expm1(log_ratio)
+    return dict(
+        approx_kl=masked_mean(-log_ratio, valid),
+        approx_kl_nonnegative=masked_mean(ratio_minus_one - log_ratio, valid),
+        clip_fraction=masked_mean((jnp.abs(ratio_minus_one) > clip_eps).astype(jnp.float32), valid),
+    )
+
+
+def critic_prediction_diagnostics(values, targets, valid):
+    """Rollout critic predictions versus fixed raw GAE targets, before updates.
+
+    MSE has squared reproductive-return units; bias has return units. Explained
+    variance is dimensionless. Empty/single/constant targets have no defined
+    explained variance: store a finite zero plus an explicit definition flag.
+    """
+    error = jnp.where(valid, values - targets, 0.0)
+    bias = masked_mean(error, valid)
+    target_mean = masked_mean(targets, valid)
+    target_variance = masked_mean(jnp.square(targets - target_mean), valid)
+    error_variance = masked_mean(jnp.square(error - bias), valid)
+    defined = (jnp.sum(valid) > 1) & (target_variance > 0.0)
+    explained = 1.0 - error_variance / jnp.where(defined, target_variance, 1.0)
+    return dict(
+        raw_value_mse=masked_mean(jnp.square(error), valid),
+        raw_value_bias=bias,
+        explained_variance=jnp.where(defined, explained, 0.0),
+        explained_variance_defined=defined,
+    )
+
+
 def normal_log_probability(
     sample: jax.Array,
     location: jax.Array,
@@ -196,6 +234,7 @@ class PPOConfig:
     LR: float = 2.5e-4
     PLANT_INITIAL_TRADE: float = 0.05
     FUNGUS_INITIAL_TRADE: float = 0.75
+    # Scale the critic loss only; the network always predicts raw returns.
     NORMALIZE_CRITIC_TARGETS: bool = True
     FINITE_HORIZON_RETURNS: bool = False
     TRADE_ONLY: bool = False
@@ -269,6 +308,24 @@ def denormalize_critic_values(
     return values * critic_normalizer_scale(normalizer) + normalizer.mean
 
 
+def clipped_value_loss(values, old_values, targets, valid, clip_eps, normalizer,
+                       normalize_targets):
+    """Clipped critic loss with raw-unit clipping and optional loss-only scaling.
+
+    The value head always predicts raw returns. Normalization statistics never
+    enter rollout/bootstrap inference or reparameterize weights/Adam state.
+    """
+    clipped = old_values + jnp.clip(values - old_values, -clip_eps, clip_eps)
+    value_error, clipped_error = values-targets, clipped-targets
+    if normalize_targets:
+        # Centering cancels from the difference. Scale errors directly to
+        # avoid subtracting two separately centered large floating-point values.
+        scale = critic_normalizer_scale(normalizer)
+        value_error, clipped_error = value_error/scale, clipped_error/scale
+    return 0.5 * masked_mean(jnp.maximum(jnp.square(value_error),
+                                        jnp.square(clipped_error)), valid)
+
+
 class ActorCritic(nn.Module):
     """Shared network architecture used by each independent actor--critic."""
 
@@ -278,7 +335,7 @@ class ActorCritic(nn.Module):
 
     @nn.compact
     def __call__(self, obs: jnp.ndarray) -> Tuple[PolicyParameters, jnp.ndarray]:
-        """Forward pass of the actor-critic model."""
+        """Return latent policy parameters and a value in raw return units."""
         activation = getattr(jax.nn, self.activation, jax.nn.relu)
 
         policy_features = nn.Dense(64, name="policy_encoder_0")(obs)
@@ -355,6 +412,15 @@ class PPOUpdateMetrics(NamedTuple):
     learning_rate: jnp.ndarray
     approx_kl: jnp.ndarray
     latent_entropy: jnp.ndarray
+    clip_fraction: jnp.ndarray
+    approx_kl_nonnegative: jnp.ndarray
+    gradient_norm: jnp.ndarray
+    skipped_minibatches: jnp.ndarray
+    omitted_critic_samples: jnp.ndarray
+    raw_value_mse: jnp.ndarray
+    raw_value_bias: jnp.ndarray
+    explained_variance: jnp.ndarray
+    explained_variance_defined: jnp.ndarray
     critic_valid_count: jnp.ndarray
     biological_rate_actor_valid_count: jnp.ndarray
     trade_actor_valid_count: jnp.ndarray
@@ -562,14 +628,6 @@ def make_train(
     def linear_schedule(count):
         return config.LR * jnp.maximum(0.0, 1.0 - count / total_optimizer_steps)
 
-    def critic_output_to_raw(
-        values: jax.Array, normalizer: CriticNormalizer
-    ) -> jax.Array:
-        """Keep the raw-target ablation on the pre-normalization critic scale."""
-        if config.NORMALIZE_CRITIC_TARGETS:
-            return denormalize_critic_values(values, normalizer)
-        return values
-
     # Keep resumed state as a dynamic JAX argument so callers can reuse one
     # compiled executable across updates instead of recompiling per checkpoint.
     resume_mode = initial_runner_state is not None
@@ -744,10 +802,7 @@ def make_train(
                     latent_trade_action=plant_latent_trade,
                     latent_biological_rate_action=plant_latent_biological_rate,
                     rate_action=plant_rate_action,
-                    value=critic_output_to_raw(
-                        jnp.array(plant_value),
-                        train_state[PLANT].critic_normalizer,
-                    ),
+                    value=plant_value,
                     reward=reward[PLANT].reshape((config.NUM_ENVS,)),
                     trade_log_probability=plant_trade_log_probability,
                     biological_rate_log_probability=plant_biological_rate_log_probability,
@@ -769,10 +824,7 @@ def make_train(
                     latent_trade_action=fungus_latent_trade,
                     latent_biological_rate_action=fungus_latent_biological_rate,
                     rate_action=fungus_rate_action,
-                    value=critic_output_to_raw(
-                        jnp.array(fungus_value),
-                        train_state[FUNGUS].critic_normalizer,
-                    ),
+                    value=fungus_value,
                     reward=reward[FUNGUS].reshape((config.NUM_ENVS,)),
                     trade_log_probability=fungus_trade_log_probability,
                     biological_rate_log_probability=fungus_biological_rate_log_probability,
@@ -826,12 +878,6 @@ def make_train(
             )
             _, fungus_bootstrap_values = fungus_policy.apply(
                 train_state[FUNGUS].params, fungus_traj.bootstrap_observation
-            )
-            plant_bootstrap_values = critic_output_to_raw(
-                plant_bootstrap_values, train_state[PLANT].critic_normalizer
-            )
-            fungus_bootstrap_values = critic_output_to_raw(
-                fungus_bootstrap_values, train_state[FUNGUS].critic_normalizer
             )
             plant_advantages, plant_targets = calculate_gae(
                 rewards=plant_traj.reward,
@@ -887,9 +933,6 @@ def make_train(
                         policy_parameters, value = agent_train_state.apply_fn(
                             params, traj_batch.obs
                         )
-                        value = critic_output_to_raw(
-                            value, agent_train_state.critic_normalizer
-                        )
                         trade_log_probability = normal_log_probability(
                             traj_batch.latent_trade_action,
                             policy_parameters.trade_loc,
@@ -906,26 +949,12 @@ def make_train(
                             )
                         )
 
-                        # CALCULATE VALUE LOSS
-                        value_pred_clipped = traj_batch.value + (
-                            value - traj_batch.value
-                        ).clip(-config.CLIP_EPS, config.CLIP_EPS)
-                        if config.NORMALIZE_CRITIC_TARGETS:
-                            value = normalize_critic_values(
-                                value, agent_train_state.critic_normalizer
-                            )
-                            value_pred_clipped = normalize_critic_values(
-                                value_pred_clipped,
-                                agent_train_state.critic_normalizer,
-                            )
-                            targets = normalize_critic_values(
-                                targets, agent_train_state.critic_normalizer
-                            )
-                        value_losses = jnp.square(value - targets)
-                        value_losses_clipped = jnp.square(value_pred_clipped - targets)
-                        value_loss = 0.5 * masked_mean(
-                            jnp.maximum(value_losses, value_losses_clipped),
-                            traj_batch.critic_valid,
+                        # Predictions/old values/targets are raw returns. Apply
+                        # the current per-agent scale only inside the loss.
+                        value_loss = clipped_value_loss(
+                            value, traj_batch.value, targets, traj_batch.critic_valid,
+                            config.CLIP_EPS, agent_train_state.critic_normalizer,
+                            config.NORMALIZE_CRITIC_TARGETS,
                         )
 
                         # CALCULATE ACTOR LOSS
@@ -961,9 +990,8 @@ def make_train(
                             -jnp.minimum(loss_actor1, loss_actor2),
                             actor_valid,
                         )
-                        approx_kl = masked_mean(
-                            old_log_probability - log_probability,
-                            actor_valid,
+                        policy_diagnostics = policy_ratio_diagnostics(
+                            log_probability, old_log_probability, actor_valid, config.CLIP_EPS,
                         )
                         normal_entropy = lambda log_std: (
                             log_std + 0.5 * (1.0 + jnp.log(2.0 * jnp.pi))
@@ -979,7 +1007,10 @@ def make_train(
                             actor_valid,
                         )
                         total_loss = loss_actor + config.VF_COEF * value_loss
-                        return total_loss, (value_loss, loss_actor, approx_kl, latent_entropy)
+                        return total_loss, (
+                            value_loss, loss_actor, policy_diagnostics['approx_kl'], latent_entropy,
+                            policy_diagnostics['clip_fraction'], policy_diagnostics['approx_kl_nonnegative'],
+                        )
 
                     def _apply_update(state):
                         grad_fn = jax.value_and_grad(_loss_fn, has_aux=True)
@@ -989,11 +1020,17 @@ def make_train(
                         return state.apply_gradients(grads=grads), (
                             total_loss,
                             *losses,
+                            optax.global_norm(grads),
+                            jnp.asarray(0, dtype=jnp.int32),
+                            jnp.asarray(0, dtype=jnp.int32),
                         )
 
                     def _skip_update(state):
                         zero = jnp.asarray(0.0)
-                        return state, (zero, zero, zero, zero, zero)
+                        return state, (
+                            zero, zero, zero, zero, zero, zero, zero, zero,
+                            jnp.asarray(1, dtype=jnp.int32), jnp.sum(traj_batch.critic_valid),
+                        )
 
                     return jax.lax.cond(
                         jnp.any(
@@ -1066,7 +1103,9 @@ def make_train(
             rngs = (rngs[0], rngs[1], update_fungus_state[-1])
 
             def _metrics(trajectory, targets, loss_info, state):
-                total_loss, value_loss, actor_loss, approx_kl, latent_entropy = loss_info
+                (total_loss, value_loss, actor_loss, approx_kl, latent_entropy,
+                 clip_fraction, approx_kl_nonnegative, gradient_norm,
+                 skipped_minibatches, omitted_critic_samples) = loss_info
                 sample_count = trajectory.critic_valid.size
                 critic_count = jnp.sum(trajectory.critic_valid)
                 allocation_count = jnp.sum(
@@ -1081,6 +1120,12 @@ def make_train(
                     learning_rate=linear_schedule(state.step),
                     approx_kl=approx_kl,
                     latent_entropy=latent_entropy,
+                    clip_fraction=clip_fraction,
+                    approx_kl_nonnegative=approx_kl_nonnegative,
+                    gradient_norm=gradient_norm,
+                    skipped_minibatches=skipped_minibatches,
+                    omitted_critic_samples=omitted_critic_samples,
+                    **critic_prediction_diagnostics(trajectory.value, targets, trajectory.critic_valid),
                     critic_valid_count=critic_count,
                     biological_rate_actor_valid_count=allocation_count,
                     trade_actor_valid_count=trade_count,

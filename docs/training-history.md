@@ -119,3 +119,17 @@ The runner-state tuple remains compatible with existing consumers. The new
 episode state automatically. Older study checkpoints remain evaluable through
 the existing evaluator, but are not accepted for this new runner's resumable
 logging protocol.
+
+## PPO diagnostics
+
+Compact `metrics.jsonl` records include clipping fraction, signed and nonnegative
+sampled KL estimates, latent entropy, total-loss gradient norm, raw value MSE/bias,
+explained variance with an explicit definition flag, and skipped minibatch / omitted
+critic-sample counts. See the [correctness audit](ppo-correctness-audit.md) for units,
+masking, aggregation axes and known critic-normalization limitations. Diagnostic
+retention does not enable entropy regularization, gradient clipping or KL stopping.
+
+The [critic normalization contract](critic-normalization.md) now keeps value
+predictions in raw return units and applies optional scaling only inside the loss.
+New baseline runs must use the corrected source; old checkpoints retain their
+existing strict source-identity requirement.
