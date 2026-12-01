@@ -156,3 +156,6 @@ if a later subrun fails or the allocation ends.
 Local verification uses `bash -n` and an integration harness with simulated
 Slurm/GPU commands and the real sweep CLI in dry-run mode. Actual Orchid
 submission, CUDA execution and resource sizing must be verified on JASMIN.
+
+For the next performance investigation, use the [vectorisation profile](vectorisation-profile.md).
+It compares compiled chunk sizes as well as environment counts and records host/checkpoint costs and JAX traces.

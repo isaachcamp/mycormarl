@@ -94,6 +94,7 @@ def discount_from_half_life(
     return math.exp(-math.log(2.0) * dt_days / half_life_days)
 
 
+@jax.named_call
 def calculate_gae(
     *,
     rewards: jax.Array,
@@ -725,9 +726,10 @@ def make_train(
 
                 environment_rng, _rng = jax.random.split(environment_rng)
                 rng_step = jax.random.split(_rng, config.NUM_ENVS)
-                obs, env_state, reward, _, info = jax.vmap(env.step, in_axes=(0,0,0))(
-                    rng_step, env_state, env_act
-                )
+                with jax.named_scope("environment_step"):
+                    obs, env_state, reward, _, info = jax.vmap(env.step, in_axes=(0,0,0))(
+                        rng_step, env_state, env_act
+                    )
                 plant_fields = transition_to_ppo_fields(
                     info["transitions"][PLANT],
                     finite_horizon_returns=config.FINITE_HORIZON_RETURNS,
@@ -805,9 +807,10 @@ def make_train(
                 )
 
             # Scan over the number of steps to collect trajectories for parallel envs, per update.
-            (runner_state, episode_state), (plant_traj, fungus_traj, endings) = jax.lax.scan(
-                _env_step, (runner_state, episode_state), None, config.NUM_STEPS
-            )
+            with jax.named_scope("rollout"):
+                (runner_state, episode_state), (plant_traj, fungus_traj, endings) = jax.lax.scan(
+                    _env_step, (runner_state, episode_state), None, config.NUM_STEPS
+                )
             episodes = jax.tree.map(lambda values: jnp.sum(values), endings)
             qualification = {
                 "allocation_converged": (
@@ -1040,9 +1043,10 @@ def make_train(
                 plant_targets,
                 rngs[2],
             )
-            update_plant_state, plant_loss_info = jax.lax.scan(
-                _update_epoch, update_plant_state, None, config.UPDATE_EPOCHS
-            )
+            with jax.named_scope("plant_optimisation"):
+                update_plant_state, plant_loss_info = jax.lax.scan(
+                    _update_epoch, update_plant_state, None, config.UPDATE_EPOCHS
+                )
 
             # Update the fungus policy network.
             update_fungus_state = (
@@ -1050,9 +1054,10 @@ def make_train(
                 fungus_advantages, fungus_targets,
                 update_plant_state[-1]
             )
-            update_fungus_state, fungus_loss_info = jax.lax.scan(
-                _update_epoch, update_fungus_state, None, config.UPDATE_EPOCHS
-            )
+            with jax.named_scope("fungus_optimisation"):
+                update_fungus_state, fungus_loss_info = jax.lax.scan(
+                    _update_epoch, update_fungus_state, None, config.UPDATE_EPOCHS
+                )
 
             train_state = {
                 PLANT: update_plant_state[0],
