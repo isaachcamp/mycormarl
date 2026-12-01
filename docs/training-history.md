@@ -2,7 +2,11 @@
 
 The training CLI uses compact, bounded PPO chunks. PPO baseline defaults and
 controlled sweeps are documented in the [batching audit](ppo-batching-audit.md). By default each chunk
-contains at most ten updates. Rollout trajectories are retained only while
+contains at most 256 updates, following
+[ADR-0023](adr/0023-use-256-update-training-chunks.md). The production A100 trial
+measured a mean warmed checkpoint cycle of about 3.55 minutes at 32 environments
+and 128 rollout steps; this is not a fixed wall-clock schedule. Short runs and
+final partial chunks contain fewer updates. Rollout trajectories are retained only while
 needed for the current PPO update; they are not stacked across the whole run.
 The PPO objective, numerical dynamics and global learning-rate schedule are
 unchanged by chunking. Chunk records now separate compilation from synchronous

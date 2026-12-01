@@ -171,10 +171,14 @@ checkpoint intervals are:
 | 256 | 1,048,576 | 2.9 minutes |
 | 448 | 1,835,008 | 5.0 minutes |
 
-These are estimates from the earlier short run, not a wall-clock checkpoint
+These were estimates from the earlier short run, not a wall-clock checkpoint
 schedule. Actual intervals can change with biological state, numerical work,
-compilation, memory use and filesystem performance. The larger chunks are new
-GPU trials; their throughput and memory requirements have not yet been measured.
+compilation, memory use and filesystem performance. The completed large-chunk
+trial measured mean warmed cycles of **1.88, 3.55 and 5.99 minutes**, respectively.
+Chunk 448 completed the common budget in 24.07 minutes, versus 26.40 minutes at
+chunk 128, with essentially unchanged reported allocator peak. See the
+[consolidated optimisation report](optimisation-experiments.md) for raw evidence,
+phase costs, the host-validation anomaly and comparison limits.
 The whole three-case audit is roughly an hour of compiled execution at the old
 rate, before compilation and output overhead; the launcher retains its two-hour
 limit. More work can be lost on interruption with a longer checkpoint interval.

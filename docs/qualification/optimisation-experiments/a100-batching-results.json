@@ -1,0 +1,326 @@
+[
+  {
+    "id": "n8-t256-seed42",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n8-t256-seed42/run",
+    "wall_seconds": 54.32633824599907,
+    "compile_seconds": 19.616000385998632,
+    "warmed_environment_transitions_per_second": 4918.4962609692975,
+    "peak_device_bytes_in_use": 945861120,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 2048,
+    "seed": 42,
+    "learning_curve": []
+  },
+  {
+    "id": "n8-t256-seed43",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n8-t256-seed43/run",
+    "wall_seconds": 48.930785253993236,
+    "compile_seconds": 19.469193996992544,
+    "warmed_environment_transitions_per_second": 4973.69440400059,
+    "peak_device_bytes_in_use": 945861120,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 2048,
+    "seed": 43,
+    "learning_curve": []
+  },
+  {
+    "id": "n8-t256-seed44",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n8-t256-seed44/run",
+    "wall_seconds": 46.17510383600893,
+    "compile_seconds": 19.02734717199928,
+    "warmed_environment_transitions_per_second": 4860.888791801675,
+    "peak_device_bytes_in_use": 945861120,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 2048,
+    "seed": 44,
+    "learning_curve": []
+  },
+  {
+    "id": "n16-t128-seed42",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n16-t128-seed42/run",
+    "wall_seconds": 54.24243447800109,
+    "compile_seconds": 19.07597818800423,
+    "warmed_environment_transitions_per_second": 5505.4331638114,
+    "peak_device_bytes_in_use": 1841850112,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 2048,
+    "seed": 42,
+    "learning_curve": []
+  },
+  {
+    "id": "n16-t128-seed43",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n16-t128-seed43/run",
+    "wall_seconds": 53.55321974099206,
+    "compile_seconds": 19.322407513987855,
+    "warmed_environment_transitions_per_second": 5567.944769938851,
+    "peak_device_bytes_in_use": 1841850112,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 2048,
+    "seed": 43,
+    "learning_curve": []
+  },
+  {
+    "id": "n16-t128-seed44",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n16-t128-seed44/run",
+    "wall_seconds": 59.146637957004714,
+    "compile_seconds": 19.082024317001924,
+    "warmed_environment_transitions_per_second": 5555.788357930605,
+    "peak_device_bytes_in_use": 1841850112,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 2048,
+    "seed": 44,
+    "learning_curve": []
+  },
+  {
+    "id": "n32-t64-seed42",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n32-t64-seed42/run",
+    "wall_seconds": 74.70300256200426,
+    "compile_seconds": 21.951870588993188,
+    "warmed_environment_transitions_per_second": 5962.990367535112,
+    "peak_device_bytes_in_use": 3633783040,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 2048,
+    "seed": 42,
+    "learning_curve": []
+  },
+  {
+    "id": "n32-t64-seed43",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n32-t64-seed43/run",
+    "wall_seconds": 75.28533189398877,
+    "compile_seconds": 21.167440096003702,
+    "warmed_environment_transitions_per_second": 5963.309673163591,
+    "peak_device_bytes_in_use": 3633783040,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 2048,
+    "seed": 43,
+    "learning_curve": []
+  },
+  {
+    "id": "n32-t64-seed44",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n32-t64-seed44/run",
+    "wall_seconds": 75.49412336999376,
+    "compile_seconds": 21.106150460007484,
+    "warmed_environment_transitions_per_second": 5983.335600656597,
+    "peak_device_bytes_in_use": 3633783040,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 2048,
+    "seed": 44,
+    "learning_curve": []
+  },
+  {
+    "id": "n4-t128-seed42",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n4-t128-seed42/run",
+    "wall_seconds": 60.49703857500572,
+    "compile_seconds": 20.217966607000562,
+    "warmed_environment_transitions_per_second": 4012.913859177554,
+    "peak_device_bytes_in_use": 465641984,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 512,
+    "seed": 42,
+    "learning_curve": []
+  },
+  {
+    "id": "n4-t128-seed43",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n4-t128-seed43/run",
+    "wall_seconds": 59.770389473007526,
+    "compile_seconds": 20.108240450994344,
+    "warmed_environment_transitions_per_second": 4141.051308289944,
+    "peak_device_bytes_in_use": 465641984,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 512,
+    "seed": 43,
+    "learning_curve": []
+  },
+  {
+    "id": "n4-t128-seed44",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n4-t128-seed44/run",
+    "wall_seconds": 58.71024461599882,
+    "compile_seconds": 19.664318891998846,
+    "warmed_environment_transitions_per_second": 3958.923510647518,
+    "peak_device_bytes_in_use": 465641984,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 512,
+    "seed": 44,
+    "learning_curve": []
+  },
+  {
+    "id": "n8-t128-seed42",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n8-t128-seed42/run",
+    "wall_seconds": 58.94532596200588,
+    "compile_seconds": 20.10053645100561,
+    "warmed_environment_transitions_per_second": 4822.129308935936,
+    "peak_device_bytes_in_use": 945685504,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 1024,
+    "seed": 42,
+    "learning_curve": []
+  },
+  {
+    "id": "n8-t128-seed43",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n8-t128-seed43/run",
+    "wall_seconds": 58.8751674269879,
+    "compile_seconds": 20.57394691000809,
+    "warmed_environment_transitions_per_second": 4860.6558616759,
+    "peak_device_bytes_in_use": 945685504,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 1024,
+    "seed": 43,
+    "learning_curve": []
+  },
+  {
+    "id": "n8-t128-seed44",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n8-t128-seed44/run",
+    "wall_seconds": 57.21262290900631,
+    "compile_seconds": 20.029246012010844,
+    "warmed_environment_transitions_per_second": 4779.5297014760545,
+    "peak_device_bytes_in_use": 945685504,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 1024,
+    "seed": 44,
+    "learning_curve": []
+  },
+  {
+    "id": "n32-t128-seed42",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n32-t128-seed42/run",
+    "wall_seconds": 55.42148904700298,
+    "compile_seconds": 22.558770221992745,
+    "warmed_environment_transitions_per_second": 6146.813190488026,
+    "peak_device_bytes_in_use": 3634121216,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 4096,
+    "seed": 42,
+    "learning_curve": []
+  },
+  {
+    "id": "n32-t128-seed43",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n32-t128-seed43/run",
+    "wall_seconds": 56.59023273400089,
+    "compile_seconds": 22.659669333006605,
+    "warmed_environment_transitions_per_second": 6141.57377121774,
+    "peak_device_bytes_in_use": 3634121216,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 4096,
+    "seed": 43,
+    "learning_curve": []
+  },
+  {
+    "id": "n32-t128-seed44",
+    "run_dir": "/home/users/campbeis/jax-audit/job-7118057/audit/n32-t128-seed44/run",
+    "wall_seconds": 56.443531668002834,
+    "compile_seconds": 22.944655649000197,
+    "warmed_environment_transitions_per_second": 6143.126029747455,
+    "peak_device_bytes_in_use": 3634121216,
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "kind": "NVIDIA A100-SXM4-40GB"
+      }
+    ],
+    "batch_size": 4096,
+    "seed": 44,
+    "learning_curve": []
+  }
+]
