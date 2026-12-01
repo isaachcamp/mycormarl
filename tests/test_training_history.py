@@ -69,14 +69,17 @@ def test_disk_resume_matches_uninterrupted_training_and_preserves_history(tmp_pa
         run_training(env, replace(config(), LR=.1), seed=7, run_dir=tmp_path/'split', resume=True)
 
 
-def test_failed_chunk_does_not_write_a_successful_checkpoint(tmp_path):
+@pytest.mark.parametrize('record_performance', [False, True])
+def test_failed_chunk_does_not_write_a_successful_checkpoint(tmp_path, record_performance):
     from test_stoichiometric_actions import pool_environment
     env = pool_environment(dt=1., max_steps=1, allocation_max_substeps=1)
     with pytest.raises(RuntimeError, match='allocation'):
         run_training(env, replace(config(), NUM_STEPS=1), seed=1,
-                     run_dir=tmp_path/'failed', chunk_updates=1)
+                     run_dir=tmp_path/'failed', chunk_updates=1,
+                     record_performance=record_performance)
     assert not (tmp_path/'failed'/'latest.msgpack').exists()
     assert not (tmp_path/'failed'/'metrics.jsonl').exists()
+    assert not (tmp_path/'failed'/'performance.jsonl').exists()
 
 
 def test_recovery_uses_previous_checkpoint_and_discards_uncommitted_metrics(tmp_path):

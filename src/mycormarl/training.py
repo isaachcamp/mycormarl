@@ -1,6 +1,7 @@
 """Bounded PPO chunks, append-only metrics and atomic resumable checkpoints."""
 from __future__ import annotations
 
+from contextlib import nullcontext
 from dataclasses import asdict, replace
 from importlib.metadata import version
 import hashlib
@@ -91,12 +92,15 @@ def _metadata(env, config, seed):
 
 
 def run_training(env, config, *, seed, run_dir, chunk_updates=10, resume=False,
-                 debug=False, max_chunks=None, evaluate_every=0, evaluation_episodes=1):
+                 debug=False, max_chunks=None, evaluate_every=0, evaluation_episodes=1,
+                 record_performance=False, profile_dir=None):
     """Train in bounded chunks; each successful chunk commits logs and state.
 
     ``max_chunks`` permits a deliberate stop at a resumable boundary. The total
     budget and LR schedule remain fixed. Evaluation is opt-in and uses a fixed
     latent-location protocol/seed independent of training random streams.
+    ``record_performance`` records host/checkpoint costs separately. ``profile_dir``
+    captures the second chunk with JAX; profiled timings are marked explicitly.
     """
     invocation_start = time.perf_counter()
     wall_elapsed_seconds = 0.0
@@ -188,56 +192,83 @@ def run_training(env, config, *, seed, run_dir, chunk_updates=10, resume=False,
         if first_execution:
             compiled[count] = executables[count].lower(key, runner, episodes).compile()
             compile_seconds = time.perf_counter() - start
-        execution_start = time.perf_counter()
-        result = jax.block_until_ready(compiled[count](key, runner, episodes))
-        # debug.callback effects must succeed before any successful record is written.
-        jax.effects_barrier()
-        execution_seconds = time.perf_counter() - execution_start
-        elapsed = time.perf_counter() - start
-        compute_elapsed_seconds += elapsed
-        for leaf in jax.tree.leaves(result):
-            if not np.isfinite(np.asarray(leaf)).all():
-                raise ValueError('non-finite training output; checkpoint not saved')
-        runner, episodes = result['runner_state'], result['episode_state']
-        with metrics_path.open('a') as stream:
-            for i in range(count):
-                row = dict(
-                    update=completed + i + 1, timesteps=(completed + i + 1) * rollout,
-                    metrics={a: _plain(jax.tree.map(lambda x: x[i], m))._asdict()
-                             for a, m in result['metrics'].items()},
-                    episodes=_plain(jax.tree.map(lambda x: x[i], result['episode_summaries'])),
-                    qualification=_plain(jax.tree.map(lambda x: x[i], result['qualification'])),
-                    compute_elapsed_seconds=(compute_elapsed_seconds if i == count - 1 else None),
-                    wall_elapsed_seconds=(wall_elapsed_seconds + time.perf_counter() - invocation_start
-                                          if i == count - 1 else None),
-                    chunk=(dict(
-                        compile_seconds=compile_seconds, execution_seconds=execution_seconds,
-                        first_execution=first_execution,
-                        device_memory_stats=[dict(id=d.id, stats=d.memory_stats()) for d in jax.devices()],
-                        start_update=completed + 1, end_update=completed + count,
-                        seconds_including_first_compile=elapsed,
-                        **metadata['retention_configuration'],
-                    ) if i == count - 1 else None),
+        profiled = profile_dir is not None and chunks == 1
+        capture = (jax.profiler.trace(str(profile_dir), create_perfetto_trace=True)
+                   if profiled else nullcontext())
+        with capture:
+            execution_start = time.perf_counter()
+            with jax.profiler.TraceAnnotation('ppo_chunk'):
+                result = jax.block_until_ready(compiled[count](key, runner, episodes))
+                # Callback effects must succeed before any successful record is written.
+                jax.effects_barrier()
+            execution_seconds = time.perf_counter() - execution_start
+            elapsed = time.perf_counter() - start
+            compute_elapsed_seconds += elapsed
+            host_start = time.perf_counter()
+            with jax.profiler.TraceAnnotation('host_validation'):
+                for leaf in jax.tree.leaves(result):
+                    if not np.isfinite(np.asarray(leaf)).all():
+                        raise ValueError('non-finite training output; checkpoint not saved')
+                runner, episodes = result['runner_state'], result['episode_state']
+            host_seconds = time.perf_counter() - host_start
+            metrics_start = time.perf_counter()
+            with jax.profiler.TraceAnnotation('metrics_write'):
+                with metrics_path.open('a') as stream:
+                    for i in range(count):
+                        row = dict(
+                            update=completed + i + 1, timesteps=(completed + i + 1) * rollout,
+                            metrics={a: _plain(jax.tree.map(lambda x: x[i], m))._asdict()
+                                     for a, m in result['metrics'].items()},
+                            episodes=_plain(jax.tree.map(lambda x: x[i], result['episode_summaries'])),
+                            qualification=_plain(jax.tree.map(lambda x: x[i], result['qualification'])),
+                            compute_elapsed_seconds=(compute_elapsed_seconds if i == count - 1 else None),
+                            wall_elapsed_seconds=(wall_elapsed_seconds + time.perf_counter() - invocation_start
+                                                  if i == count - 1 else None),
+                            chunk=(dict(
+                                compile_seconds=compile_seconds, execution_seconds=execution_seconds,
+                                first_execution=first_execution, profiled=profiled,
+                                device_memory_stats=[dict(id=d.id, stats=d.memory_stats()) for d in jax.devices()],
+                                start_update=completed + 1, end_update=completed + count,
+                                seconds_including_first_compile=elapsed,
+                                **metadata['retention_configuration'],
+                            ) if i == count - 1 else None),
+                        )
+                        stream.write(json.dumps(row, allow_nan=False) + '\n')
+                    stream.flush()
+                    os.fsync(stream.fileno())
+            metrics_seconds = time.perf_counter() - metrics_start
+            completed += count
+            checkpoint_start = time.perf_counter()
+            with jax.profiler.TraceAnnotation('checkpoint'):
+                payload = dict(
+                    format='mycormarl-ppo-checkpoint', format_version=1, retention_version=1,
+                    metadata=metadata, completed_updates=completed,
+                    runner_state=serialization.to_state_dict(runner),
+                    episode_state=serialization.to_state_dict(episodes),
+                    chunk_seconds_including_first_compile=elapsed,
+                    compute_elapsed_seconds=compute_elapsed_seconds,
+                    wall_elapsed_seconds=wall_elapsed_seconds + time.perf_counter() - invocation_start,
                 )
-                stream.write(json.dumps(row, allow_nan=False) + '\n')
-            stream.flush()
-            os.fsync(stream.fileno())
-        completed += count
-        payload = dict(
-            format='mycormarl-ppo-checkpoint', format_version=1, retention_version=1,
-            metadata=metadata, completed_updates=completed,
-            runner_state=serialization.to_state_dict(runner),
-            episode_state=serialization.to_state_dict(episodes),
-            chunk_seconds_including_first_compile=elapsed,
-            compute_elapsed_seconds=compute_elapsed_seconds,
-            wall_elapsed_seconds=wall_elapsed_seconds + time.perf_counter() - invocation_start,
-        )
-        if backup_path.exists():
-            previous_temp = directory / 'previous.msgpack.tmp'
-            shutil.copyfile(backup_path, previous_temp)
-            previous_temp.replace(directory / 'previous.msgpack')
-        _atomic_write(latest, serialization.msgpack_serialize(payload))
-        backup_path = latest
+                if backup_path.exists():
+                    previous_temp = directory / 'previous.msgpack.tmp'
+                    shutil.copyfile(backup_path, previous_temp)
+                    previous_temp.replace(directory / 'previous.msgpack')
+                _atomic_write(latest, serialization.msgpack_serialize(payload))
+                backup_path = latest
+            checkpoint_seconds = time.perf_counter() - checkpoint_start
+            if record_performance:
+                performance = dict(
+                    end_update=completed, updates=count, transitions=count * rollout,
+                    first_execution=first_execution, profiled=profiled,
+                    compile=compile_seconds, execution=execution_seconds,
+                    host_validation=host_seconds, metrics=metrics_seconds,
+                    checkpoint=checkpoint_seconds, checkpoint_bytes=latest.stat().st_size,
+                    pipeline=time.perf_counter() - start,
+                )
+                with (directory / 'performance.jsonl').open('a') as stream:
+                    stream.write(json.dumps(performance, allow_nan=False) + '\n')
+                    stream.flush()
+                    os.fsync(stream.fileno())
         if debug:
             target = directory / 'debug' / f'update-{completed:08d}.msgpack'
             target.parent.mkdir(exist_ok=True)

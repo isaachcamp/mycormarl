@@ -14,7 +14,7 @@
 set -euo pipefail
 
 if [[ $# -lt 1 ]]; then
-    printf 'Usage: sbatch %s OUTPUT_ROOT [sweep_ppo.py arguments...]\n' "$0" >&2
+    printf 'Usage: sbatch %s OUTPUT_ROOT [--vectorisation-profile] [audit arguments...]\n' "$0" >&2
     exit 2
 fi
 : "${SLURM_JOB_ID:?Submit this script with sbatch}"
@@ -28,6 +28,11 @@ if [[ ! -x "$python_bin" ]]; then
 fi
 output_root="$1"
 shift
+audit_script="scripts/sweep_ppo.py"
+if [[ "${1:-}" == "--vectorisation-profile" ]]; then
+    audit_script="scripts/profile_vectorisation.py"
+    shift
+fi
 mkdir -p "$output_root"
 output_root="$(cd "$output_root" && pwd -P)"
 job_dir="$output_root/job-$SLURM_JOB_ID"
@@ -67,8 +72,10 @@ Path(sys.argv[1]).write_text(json.dumps(asdict(EnvConfig()), indent=2) + '\n')
 PYCONFIG
 # A throughput audit does not run full-horizon policy evaluations by default.
 # Later user arguments can explicitly override either default.
-set -- --env-config "$scratch_dir/production-environment.json" \
-    --evaluation-interval-timesteps 0 "$@"
+if [[ "$audit_script" == "scripts/sweep_ppo.py" ]]; then
+    set -- --evaluation-interval-timesteps 0 "$@"
+fi
+set -- --env-config "$scratch_dir/production-environment.json" "$@"
 
 printf 'Audit output: %s\n' "$job_dir"
 date -u '+%Y-%m-%dT%H:%M:%SZ' > "$job_dir/started-at-utc.txt"
@@ -125,4 +132,4 @@ if not callback_cpus:
 print(f'JAX GPU: {devices[0].device_kind}; callback CPUs: {len(callback_cpus)}', flush=True)
 PY
 
-srun --unbuffered "$python_bin" scripts/sweep_ppo.py "$@" --output-dir "$job_dir/audit"
+srun --unbuffered "$python_bin" "$audit_script" "$@" --output-dir "$job_dir/audit"

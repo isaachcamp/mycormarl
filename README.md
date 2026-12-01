@@ -69,7 +69,9 @@ uv run python scripts/train_ppo.py --finite-horizon-returns \
 The CLI baseline is 16 environments × 128 rollout steps, four epochs and four
 minibatches, with an independent episode horizon. See the
 [PPO batching audit](docs/ppo-batching-audit.md) for configuration previews,
-fixed-batch/fixed-rollout sweeps, timing and evaluation evidence.
+fixed-batch/fixed-rollout sweeps, timing and evaluation evidence. The
+[vectorisation profile](docs/vectorisation-profile.md) adds an Orchid job for
+compiled-chunk comparisons, host/checkpoint timings and JAX traces.
 
 Training now writes compact metrics and resumable checkpoints in bounded
 chunks. See [training history and restart](docs/training-history.md) for

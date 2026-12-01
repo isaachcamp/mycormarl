@@ -13,6 +13,7 @@ SCRIPT = ROOT/'scripts/slurm/batching_audit.sbatch'
 
 @pytest.mark.parametrize(('device','arguments','exit_code'), [
     ('gpu', ['--dry-run'], 0),
+    ('gpu', ['--vectorisation-profile', '--dry-run'], 0),
     ('gpu', ['--dry-run', '--env-config', 'CUSTOM_ENVIRONMENT'], 0),
     ('gpu', ['--dry-run', '--evaluation-interval-timesteps', '4096'], 0),
     ('cpu', ['--dry-run'], 1),
@@ -69,7 +70,10 @@ def test_batch_wrapper_saves_outputs_and_propagates_failures(tmp_path, device, a
                        MYCORMARL_PYTHON=str(python_wrapper), TEST_REAL_PYTHON=sys.executable,
                        TEST_JAX_PATH=str(tmp_path), SLURM_TMPDIR=str(scratch),
                        TEST_DEVICE=device, PATH=str(binaries)+os.pathsep+os.environ['PATH'])
-    result = subprocess.run(['bash', str(SCRIPT), str(output), *arguments],
+    profiling = '--vectorisation-profile' in arguments
+    script = ROOT/'scripts/slurm/vectorisation_audit.sbatch' if profiling else SCRIPT
+    submitted_arguments = [a for a in arguments if a != '--vectorisation-profile']
+    result = subprocess.run(['bash', str(script), str(output), *submitted_arguments],
                             env=environment, capture_output=True, text=True)
     assert result.returncode == exit_code, result.stderr + result.stdout
     assert not list(scratch.iterdir()), 'temporary configuration/cache must be removed'
@@ -88,12 +92,16 @@ def test_batch_wrapper_saves_outputs_and_propagates_failures(tmp_path, device, a
     if exit_code == 0:
         assert runtime['callback_cpu_devices'] > 0
         manifest = json.loads((job/'audit/manifest.json').read_text())
-        assert len(manifest['runs']) == 18
+        if profiling:
+            assert len(manifest['cases']) == 6
+            assert '--evaluation-interval-timesteps' not in runtime['audit_arguments']
+        else:
+            assert len(manifest['runs']) == 18
         expected_interval = 4096 if '--evaluation-interval-timesteps' in arguments else 0
-        assert all(row['evaluation_interval_timesteps'] == expected_interval for row in manifest['runs'])
+        assert all(row['evaluation_interval_timesteps'] == expected_interval for row in manifest.get('runs', []))
         if expected_interval == 0:
-            assert all(row['evaluate_every_updates'] == 0 for row in manifest['runs'])
-        grid = manifest['environment_overrides']
+            assert all(row['evaluate_every_updates'] == 0 for row in manifest.get('runs', []))
+        grid = manifest['environment'] if profiling else manifest['environment_overrides']
         if '--env-config' in arguments:
             assert grid == json.loads(custom.read_text())
         else:
@@ -105,7 +113,7 @@ def test_batch_wrapper_saves_outputs_and_propagates_failures(tmp_path, device, a
         temporary_config = Path(runtime['audit_arguments'][1])
         assert runtime['audit_arguments'][0] == '--env-config'
         assert not temporary_config.exists()
-        assert '"runs": 18' in log
+        assert ('"cases": 6' if profiling else '"runs": 18') in log
         # A second invocation must not overwrite the same job's retained files.
         duplicate = subprocess.run(['bash', str(SCRIPT), str(output), '--dry-run'],
                                    env=environment, capture_output=True, text=True)
