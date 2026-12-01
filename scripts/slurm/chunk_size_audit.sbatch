@@ -18,9 +18,10 @@ if [[ $# -lt 1 ]]; then
     exit 2
 fi
 repo_dir="${MYCORMARL_REPO_DIR:-${SLURM_SUBMIT_DIR:-$PWD}}"
-# 64 updates gives four chunks even for c16; omit the first from warmed rates.
+# c448 targets roughly five minutes at the previously measured execution rate.
+# 1792 updates gives four chunks for c448; omit the first from warmed rates.
 # Later arguments can override these defaults for follow-up measurements.
 exec bash "$repo_dir/scripts/slurm/vectorisation_audit.sbatch" "$1" \
-    --num-envs 32 --num-steps 128 --chunk-updates 4 8 16 --updates 64 \
+    --num-envs 32 --num-steps 128 --chunk-updates 128 256 448 --updates 1792 \
     --episode-steps 14600 --update-epochs 4 --num-minibatches 4 \
     --seed 42 --no-trace "${@:2}"
