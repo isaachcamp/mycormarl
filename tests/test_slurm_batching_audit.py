@@ -15,6 +15,7 @@ SCRIPT = ROOT/'scripts/slurm/batching_audit.sbatch'
     ('gpu', ['--dry-run'], 0, None),
     ('gpu', ['--dry-run'], 0, 'vectorisation'),
     ('gpu', ['--dry-run'], 0, 'chunks'),
+    ('gpu', ['--dry-run'], 0, 'baseline'),
     ('gpu', ['--dry-run', '--env-config', 'CUSTOM_ENVIRONMENT'], 0, None),
     ('gpu', ['--dry-run', '--evaluation-interval-timesteps', '4096'], 0, None),
     ('cpu', ['--dry-run'], 1, None),
@@ -72,7 +73,7 @@ def test_batch_wrapper_saves_outputs_and_propagates_failures(tmp_path, device, a
                        TEST_JAX_PATH=str(tmp_path), SLURM_TMPDIR=str(scratch),
                        TEST_DEVICE=device, PATH=str(binaries)+os.pathsep+os.environ['PATH'])
     profiling = profile is not None
-    launchers = {'vectorisation': 'vectorisation_audit.sbatch', 'chunks': 'chunk_size_audit.sbatch'}
+    launchers = {'vectorisation': 'vectorisation_audit.sbatch', 'chunks': 'chunk_size_audit.sbatch', 'baseline': 'learning_baseline.sbatch'}
     script = ROOT/'scripts/slurm'/launchers[profile] if profiling else SCRIPT
     submitted_arguments = arguments
     result = subprocess.run(['bash', str(script), str(output), *submitted_arguments],
@@ -95,7 +96,13 @@ def test_batch_wrapper_saves_outputs_and_propagates_failures(tmp_path, device, a
         assert runtime['callback_cpu_devices'] > 0
         manifest = json.loads((job/'audit/manifest.json').read_text())
         if profiling:
-            assert len(manifest['cases']) == (3 if profile == 'chunks' else 6)
+            assert len(manifest['cases']) == (3 if profile in ('chunks','baseline') else 6)
+            if profile == 'baseline':
+                assert [c['seed'] for c in manifest['cases']] == [42,43,44]
+                assert manifest['identity']['configuration']['ppo']['FINITE_HORIZON_RETURNS']
+                assert manifest['identity']['configuration']['chunk_updates']==256
+                assert manifest['identity']['configuration']['ppo']['TOTAL_TIMESTEPS']==1835008
+                assert not manifest['identity']['configuration']['skip_refinement']
             if profile == 'chunks':
                 assert {c['chunk_updates'] for c in manifest['cases']} == {128,256,448}
                 assert all(c['num_envs'] == 32 and c['num_steps'] == 128
@@ -122,13 +129,23 @@ def test_batch_wrapper_saves_outputs_and_propagates_failures(tmp_path, device, a
         temporary_config = Path(runtime['audit_arguments'][1])
         assert runtime['audit_arguments'][0] == '--env-config'
         assert not temporary_config.exists()
-        expected_count = 3 if profile == 'chunks' else 6
+        expected_count = 3 if profile in ('chunks','baseline') else 6
         assert (f'"cases": {expected_count}' if profiling else '"runs": 18') in log
         # A second invocation must not overwrite the same job's retained files.
         duplicate = subprocess.run(['bash', str(SCRIPT), str(output), '--dry-run'],
                                    env=environment, capture_output=True, text=True)
         assert duplicate.returncode != 0
         assert (job/'exit-code.txt').read_text().strip() == '0'
+        if profile == 'baseline':
+            # A resubmitted job keeps its own logs but resumes the old study.
+            resumed_environment=dict(environment,SLURM_JOB_ID='1235',
+                                     MYCORMARL_BASELINE_RESUME_DIR=str(job/'audit'))
+            resumed=subprocess.run(['bash',str(script),str(output),*submitted_arguments],
+                                   env=resumed_environment,capture_output=True,text=True)
+            assert resumed.returncode==0,resumed.stderr+resumed.stdout
+            assert not (output/'job-1235/audit').exists()
+            assert (output/'job-1235/study-directory.txt').read_text().strip()==str(job/'audit')
+            assert json.loads((output/'job-1235/runtime.json').read_text())['audit_arguments'][-1]=='--resume'
     elif device == 'unavailable':
         assert 'jax[cuda12]==' in log
         assert 'uv pip install' in log

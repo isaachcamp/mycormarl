@@ -1,0 +1,34 @@
+{
+  "purpose": "Independent initial-stock reporting diagnosis, not a rerun or acceptance of annual qualification",
+  "rows": [
+    {
+      "spacing_cm": 0.05,
+      "shape": [
+        1000,
+        2000
+      ],
+      "reference_float64_sum": 187945.79534806797,
+      "original_float32_reduction": 187945.96875,
+      "corrected_block_reduction": 187945.79478818178,
+      "corrected_relative_error": 2.9789769376816216e-09
+    },
+    {
+      "spacing_cm": 0.025,
+      "shape": [
+        2000,
+        4000
+      ],
+      "reference_float64_sum": 187945.79549493612,
+      "original_float32_reduction": 187945.65625,
+      "corrected_block_reduction": 187945.79387459438,
+      "corrected_relative_error": 8.621324719530777e-09
+    }
+  ],
+  "reference_initial_soil_relative_change": 7.814388374180241e-10,
+  "corrected_initial_soil_relative_change": 4.8609089886664944e-09,
+  "initial_soil_relative_tolerance": 1e-06,
+  "threshold_unchanged": true,
+  "physics_dtype": "float32",
+  "reduction": "1024-cell float32 partial sums followed by host math.fsum",
+  "evaluation_source_sha256": "fd5fe9cb9e9ba7d9fc7b1aecf13761a3a3ff7a4c66c027752059bbac6aabfc2c"
+}

@@ -11,6 +11,9 @@ from typing import Any, Literal, Mapping
 from flax import serialization
 import jax
 import jax.numpy as jnp
+import numpy as np
+
+from mycormarl.soil.phosphate_units import MICROMOL_P_TO_MG_P
 
 from mycormarl.algos.ppo import ActorCritic, latent_to_rate_action
 from mycormarl.trade_only import fixed_allocation_rate_action
@@ -22,6 +25,21 @@ from mycormarl.policy_artifacts import (
 
 
 EvaluationProtocol = Literal["latent-location", "sampled-policy"]
+
+class EvaluationNumericalError(ValueError):
+    """Rejected evaluation with JSON-compatible first-failure evidence."""
+
+    def __init__(self, failure):
+        self.failure = failure
+        message = {
+            'biomass_guard_contact': 'plant numerical biomass guard contacted',
+            'allocation_integration': 'allocation integration failed: exhausted budget or non-finite result',
+            'phosphorus_balance': 'endpoint phosphorus balance failed',
+            'nonfinite_output': 'evaluation produced non-finite output',
+            'negative_stock': 'evaluation produced a negative stock',
+        }[failure['reason']]
+        super().__init__(f"{message} at step {failure['step']} ({failure['time_days']:.6g} days)")
+
 TRAINING_CHECKPOINT_FORMAT = "mycormarl-ppo-checkpoint"
 TRAINING_CHECKPOINT_VERSION = 1
 
@@ -103,31 +121,65 @@ def _limitation(info: Mapping[str, Any]) -> str:
     return "none"
 
 
-def _state_snapshot(state: Any) -> dict[str, Any]:
+def _state_snapshot_arrays(state: Any) -> dict[str, Any]:
     """Keep every state quantity needed to recompute reported endpoints."""
+    scalar = lambda value: jnp.asarray(value).reshape(())
+    # A single float32 reduction over millions of cells can create an apparent
+    # inventory mismatch between grids. Bound device reductions to small blocks,
+    # then combine their partials accurately on the host. Physics stays float32.
+    soil = jnp.ravel(state.soil_labile_p)
+    block_size = 1024
+    padding = (-soil.size) % block_size
+    inventory_partials = jnp.sum(jnp.pad(soil, (0, padding)).reshape((-1, block_size)), axis=1)
     return {
         "raw_biomass": {
-            PLANT: _scalar(state.plant_biomass),
-            FUNGUS: _scalar(state.fungus_biomass),
+            PLANT: scalar(state.plant_biomass),
+            FUNGUS: scalar(state.fungus_biomass),
         },
         "living_biomass": {
-            PLANT: 0.0 if bool(_scalar(state.plant_dead)) else _scalar(state.plant_biomass),
-            FUNGUS: 0.0 if bool(_scalar(state.fungus_dead)) else _scalar(state.fungus_biomass),
+            PLANT: jnp.where(scalar(state.plant_dead), 0.0, scalar(state.plant_biomass)),
+            FUNGUS: jnp.where(scalar(state.fungus_dead), 0.0, scalar(state.fungus_biomass)),
         },
         "pools": {
-            PLANT: {"carbon": _scalar(state.plant_c_pool), "phosphorus": _scalar(state.plant_p_pool)},
-            FUNGUS: {"carbon": _scalar(state.fungus_c_pool), "phosphorus": _scalar(state.fungus_p_pool)},
+            PLANT: {"carbon": scalar(state.plant_c_pool), "phosphorus": scalar(state.plant_p_pool)},
+            FUNGUS: {"carbon": scalar(state.fungus_c_pool), "phosphorus": scalar(state.fungus_p_pool)},
         },
-        "soil_inventory_micromol": float(jnp.sum(state.soil_labile_p)),
+        "_soil_inventory_partials_micromol": inventory_partials,
         "loss_counters": {
-            "plant_p_mortality_mg": _scalar(state.cumulative_plant_p_mortality_loss_mg),
-            "fungus_p_mortality_mg": _scalar(state.cumulative_fungus_p_mortality_loss_mg),
-            "plant_p_maintenance_mg": _scalar(state.cumulative_plant_p_maintenance_loss_mg),
-            "fungus_p_maintenance_mg": _scalar(state.cumulative_fungus_p_maintenance_loss_mg),
-            "plant_p_reproduction_export_mg": _scalar(state.cumulative_plant_p_reproduction_export_mg),
-            "fungus_p_reproduction_export_mg": _scalar(state.cumulative_fungus_p_reproduction_export_mg),
+            "plant_p_mortality_mg": scalar(state.cumulative_plant_p_mortality_loss_mg),
+            "fungus_p_mortality_mg": scalar(state.cumulative_fungus_p_mortality_loss_mg),
+            "plant_p_maintenance_mg": scalar(state.cumulative_plant_p_maintenance_loss_mg),
+            "fungus_p_maintenance_mg": scalar(state.cumulative_fungus_p_maintenance_loss_mg),
+            "plant_p_reproduction_export_mg": scalar(state.cumulative_plant_p_reproduction_export_mg),
+            "fungus_p_reproduction_export_mg": scalar(state.cumulative_fungus_p_reproduction_export_mg),
         },
     }
+
+def _finish_snapshot(snapshot):
+    snapshot = dict(snapshot)
+    partials = snapshot.pop('_soil_inventory_partials_micromol')
+    snapshot['soil_inventory_micromol'] = (
+        math.fsum(partials) if all(math.isfinite(value) for value in partials) else float('nan'))
+    return snapshot
+
+
+def _state_snapshot(state: Any) -> dict[str, Any]:
+    return _finish_snapshot(_plain(_state_snapshot_arrays(state)))
+
+
+def _compact_endpoint(state):
+    return dict(snapshot=_state_snapshot_arrays(state), step=state.step,
+                dead={PLANT: state.plant_dead.squeeze(), FUNGUS: state.fungus_dead.squeeze()},
+                minimum_soil_amount_micromol=jnp.min(state.soil_labile_p))
+
+
+def _phosphorus_components(snapshot, species):
+    components = dict(soil=snapshot['soil_inventory_micromol']*MICROMOL_P_TO_MG_P,
+                      **snapshot['loss_counters'])
+    for agent in (PLANT,FUNGUS):
+        components[f'{agent}_free'] = snapshot['pools'][agent]['phosphorus']
+        components[f'{agent}_structural'] = snapshot['raw_biomass'][agent]*getattr(species,agent).gamma_p
+    return components
 
 
 def _relative_growth_rate(initial: float, final: float, days: float) -> float | None:
@@ -288,22 +340,55 @@ def _compiled_summary_runner(
         key, reset_key = jax.random.split(key)
         observations, state = environment.reset(reset_key)
 
-        def step(carry: tuple[Any, Any, Any], _: None):
+        initial_endpoint = _compact_endpoint(state)
+
+        def qualification_state(state, life_start, life_end):
+            return dict(
+                step=state.step, plant_biomass_g=state.plant_biomass,
+                fungus_biomass_g=state.fungus_biomass,
+                plant_c_pool=state.plant_c_pool, plant_p_pool=state.plant_p_pool,
+                fungus_c_pool=state.fungus_c_pool, fungus_p_pool=state.fungus_p_pool,
+                life_start=life_start, life_end=life_end,
+            )
+
+        def advance(carry):
             key, observations, state = carry
             actions, key = _actions(actor, parameters, observations, protocol, key)
             key, step_key = jax.random.split(key)
-            observations, state, rewards, dones, infos = environment.step_env(
-                step_key, state, actions
-            )
+            observations, state, rewards, dones, infos = environment.step_env(step_key, state, actions)
             allocation_ok = jnp.all(jnp.stack([
                 infos[agent]['allocation_converged'] for agent in (PLANT,FUNGUS)]))
             guard_contact = jnp.any(infos[PLANT]['biomass_guard_contact'])
-            return (key, observations, state), (actions, rewards, dones["__all__"], allocation_ok, guard_contact)
+            life_start = {a: infos['transitions'][a].operational_at_start for a in (PLANT,FUNGUS)}
+            life_end = {a: infos['transitions'][a].operational_at_end for a in (PLANT,FUNGUS)}
+            return (key, observations, state), (
+                actions, rewards, dones['__all__'], allocation_ok, guard_contact,
+                qualification_state(state, life_start, life_end),
+            )
+
+        def frozen(carry):
+            key, observations, state = carry
+            # Preserve the prior RNG consumption even though terminal padding
+            # no longer executes actor networks or biological transitions.
+            if protocol == 'sampled-policy':
+                for _ in (PLANT,FUNGUS):
+                    key, _, _ = jax.random.split(key, 3)
+            key, _ = jax.random.split(key)
+            actions = {a: jnp.zeros(3, dtype=state.plant_biomass.dtype) for a in (PLANT,FUNGUS)}
+            rewards = {a: jnp.zeros((), dtype=state.plant_biomass.dtype) for a in (PLANT,FUNGUS)}
+            inactive = {a: jnp.asarray(False) for a in (PLANT,FUNGUS)}
+            return (key, observations, state), (
+                actions, rewards, jnp.asarray(True), jnp.asarray(True), jnp.asarray(False),
+                qualification_state(state, inactive, inactive),
+            )
+
+        def step(carry, _):
+            return jax.lax.cond(carry[2].terminal, frozen, advance, carry)
 
         final_carry, trajectory = jax.lax.scan(
             step, (key, observations, state), None, length=environment.max_episode_steps
         )
-        return final_carry[0], trajectory, final_carry[2]
+        return final_carry[0], trajectory, initial_endpoint, _compact_endpoint(final_carry[2])
 
     runner = jax.jit(run)
     _SUMMARY_RUNNERS[cache_key] = runner
@@ -433,8 +518,11 @@ def evaluate_policy_summary(
     protocol: EvaluationProtocol = "latent-location",
     seed: int = 0,
     actor: ActorCritic | None = None,
+    maximum_relative_p_balance_error: float = 1e-5,
 ) -> dict[str, Any]:
-    """Evaluate only stopping metrics without materialising a full trace."""
+    """Evaluate endpoints, survival and P accounts without a soil-state trace."""
+    if not math.isfinite(maximum_relative_p_balance_error) or maximum_relative_p_balance_error <= 0:
+        raise ValueError('maximum_relative_p_balance_error must be finite and positive')
     if protocol not in ("latent-location", "sampled-policy"):
         raise ValueError("protocol must be 'latent-location' or 'sampled-policy'")
     if isinstance(episodes, bool) or not isinstance(episodes, int) or episodes <= 0:
@@ -447,8 +535,11 @@ def evaluate_policy_summary(
     episode_metrics = []
     for _ in range(episodes):
         runner = _compiled_summary_runner(environment, protocol, actor)
-        key, trajectory, final_state = runner(parameters, key)
-        actions, rewards, done_flags, allocation_ok, guard_contact = trajectory
+        key, trajectory, initial_endpoint, final_endpoint = runner(parameters, key)
+        initial_endpoint, final_endpoint = _plain(initial_endpoint), _plain(final_endpoint)
+        for endpoint in (initial_endpoint, final_endpoint):
+            endpoint['snapshot'] = _finish_snapshot(endpoint['snapshot'])
+        actions, rewards, done_flags, allocation_ok, guard_contact, qualification_states = trajectory
         done_flags = jnp.asarray(done_flags, dtype=bool)
         has_termination = jnp.any(done_flags)
         termination_index = jnp.argmax(done_flags)
@@ -456,31 +547,100 @@ def evaluate_policy_summary(
             has_termination, termination_index + 1, done_flags.shape[0]
         )
         active = jnp.arange(done_flags.shape[0]) < episode_length
-        if not bool(jnp.all(jnp.where(active,allocation_ok,True))):
-            raise ValueError('allocation integration failed: exhausted budget or non-finite result')
-        if bool(jnp.any(active & guard_contact)):
-            raise ValueError('plant numerical biomass guard contacted')
-        episode_metrics.append({
-            "fitness": {
-                agent: jnp.sum(jnp.where(active, rewards[agent], 0.0))
-                for agent in (PLANT, FUNGUS)
-            },
-            "actions": {
-                agent: jnp.sum(
-                    jnp.where(active[:, None], actions[agent], 0.0), axis=0
-                ) / jnp.maximum(episode_length, 1)
-                for agent in (PLANT, FUNGUS)
-            },
-            "final_raw_biomass": {
-                PLANT: _scalar(final_state.plant_biomass),
-                FUNGUS: _scalar(final_state.fungus_biomass),
-            },
-            "final_living_biomass": {
-                PLANT: 0.0 if bool(_scalar(final_state.plant_dead)) else _scalar(final_state.plant_biomass),
-                FUNGUS: 0.0 if bool(_scalar(final_state.fungus_dead)) else _scalar(final_state.fungus_biomass),
-            },
-        })
+        failures = active & (~allocation_ok | guard_contact)
+        if bool(jnp.any(failures)):
+            index = int(jnp.argmax(failures))
+            step = int(_scalar(qualification_states['step'][index]))
+            state_detail = {}
+            for name, values in qualification_states.items():
+                if name in ('step','life_start','life_end'):
+                    continue
+                value = _scalar(values[index])
+                # Preserve invalid values explicitly without invalid JSON numbers.
+                state_detail[name] = value if math.isfinite(value) else str(value)
+            allocation_converged = bool(allocation_ok[index])
+            raise EvaluationNumericalError(dict(
+                reason='allocation_integration' if not allocation_converged else 'biomass_guard_contact',
+                episode=len(episode_metrics)+1, seed=seed, protocol=protocol,
+                step=step, time_days=step*environment.config.dt, state=state_detail,
+                allocation_converged=allocation_converged,
+                biomass_guard_contact=bool(guard_contact[index]),
+            ))
+        initial, final = initial_endpoint['snapshot'], final_endpoint['snapshot']
+        initial_components = _phosphorus_components(initial, environment.species)
+        final_components = _phosphorus_components(final, environment.species)
+        initial_total, final_total = sum(initial_components.values()), sum(final_components.values())
+        absolute_error = abs(final_total-initial_total)
+        relative_error = absolute_error/max(abs(initial_total), 1e-30)
+        final_step = int(final_endpoint['step'])
+        failure_context = dict(episode=len(episode_metrics)+1, seed=seed, protocol=protocol,
+                               step=final_step, time_days=final_step*environment.config.dt,
+                               measurement='endpoint_only')
+        endpoints = dict(initial=initial_endpoint, final=final_endpoint)
+        if not all(np.isfinite(np.asarray(v)).all() for v in jax.tree.leaves(endpoints)):
+            raise EvaluationNumericalError(dict(reason='nonfinite_output', **failure_context))
+        stocks = {f'{stage}_minimum_soil_amount_micromol': endpoint['minimum_soil_amount_micromol']
+                  for stage,endpoint in (('initial',initial_endpoint),('final',final_endpoint))}
+        for stage,snapshot in (('initial',initial),('final',final)):
+            for agent in (PLANT,FUNGUS):
+                stocks[f'{stage}_{agent}_biomass_g'] = snapshot['raw_biomass'][agent]
+                stocks[f'{stage}_{agent}_carbon_g'] = snapshot['pools'][agent]['carbon']
+                stocks[f'{stage}_{agent}_phosphorus_mg'] = snapshot['pools'][agent]['phosphorus']
+        negative = {name:value for name,value in stocks.items() if value < 0.}
+        if negative:
+            raise EvaluationNumericalError(dict(reason='negative_stock', negative_stocks=negative, **failure_context))
+        if relative_error > maximum_relative_p_balance_error:
+            raise EvaluationNumericalError(dict(reason='phosphorus_balance',
+                relative_error=relative_error, absolute_error_mg=absolute_error,
+                maximum_relative_error=maximum_relative_p_balance_error,
+                initial_components_mg=initial_components, final_components_mg=final_components, **failure_context))
+        state_steps = jnp.asarray(qualification_states['step'])
+        interval_days = jnp.diff(jnp.concatenate((jnp.asarray([initial_endpoint['step']]),state_steps))) * environment.config.dt
+        survival = {}
+        for agent in (PLANT,FUNGUS):
+            start = qualification_states['life_start'][agent]
+            end = qualification_states['life_end'][agent]
+            terminated = active & start & ~end
+            has_death = bool(jnp.any(terminated))
+            present = not initial_endpoint['dead'][agent]
+            survival[agent] = dict(
+                present_at_reset=present,
+                alive_at_end=present and not final_endpoint['dead'][agent],
+                biologically_terminated=has_death,
+                termination_time_days=(float(state_steps[jnp.argmax(terminated)])*environment.config.dt if has_death else None),
+                observed_lifetime_days=float(jnp.sum(jnp.where(active & start,interval_days,0.))),
+            )
+        fitness = {a: float(jnp.sum(jnp.where(active,rewards[a],0.))) for a in (PLANT,FUNGUS)}
+        mean_actions = {a: (jnp.sum(jnp.where(active[:,None],actions[a],0.),axis=0)/jnp.maximum(episode_length,1)).tolist()
+                        for a in (PLANT,FUNGUS)}
+        if not all(np.isfinite(np.asarray(v)).all() for v in jax.tree.leaves((fitness,mean_actions))):
+            raise EvaluationNumericalError(dict(reason='nonfinite_output', **failure_context))
+        episode_metrics.append(dict(
+            fitness=fitness, actions=mean_actions,
+            final_raw_biomass=final['raw_biomass'], final_living_biomass=final['living_biomass'],
+            initial_state=initial, final_state=final,
+            minimum_soil_amount_micromol=dict(initial=initial_endpoint['minimum_soil_amount_micromol'],
+                                             final=final_endpoint['minimum_soil_amount_micromol']),
+            steps=int(episode_length), numerical_steps=final_step-int(initial_endpoint['step']),
+            duration_days=(final_step-int(initial_endpoint['step']))*environment.config.dt,
+            survival=survival,
+            phosphorus_account=dict(initial_components_mg=initial_components, final_components_mg=final_components,
+                initial_total_mg=initial_total, final_total_mg=final_total,
+                absolute_error_mg=absolute_error, relative_error=relative_error),
+        ))
     return {
+        "episodes": episode_metrics,
+        "survival_fraction": {
+            a: (sum(e['survival'][a]['alive_at_end'] for e in episode_metrics) /
+                sum(e['survival'][a]['present_at_reset'] for e in episode_metrics)
+                if any(e['survival'][a]['present_at_reset'] for e in episode_metrics) else None)
+            for a in (PLANT,FUNGUS)
+        },
+        "qualification": dict(allocation_converged=True, biomass_guard_contact=False,
+            reported_values_finite=True, endpoint_stocks_nonnegative=True,
+            endpoint_phosphorus_balance_passes=True,
+            maximum_relative_p_balance_error=maximum_relative_p_balance_error,
+            worst_relative_p_balance_error=max(e['phosphorus_account']['relative_error'] for e in episode_metrics)),
         "fitness": {
             agent: float(jnp.mean(jnp.asarray([
                 item["fitness"][agent] for item in episode_metrics
@@ -488,7 +648,7 @@ def evaluate_policy_summary(
             for agent in (PLANT, FUNGUS)
         },
         "actions": {
-            agent: jnp.mean(jnp.stack([
+            agent: jnp.mean(jnp.asarray([
                 item["actions"][agent] for item in episode_metrics
             ]), axis=0).tolist()
             for agent in (PLANT, FUNGUS)

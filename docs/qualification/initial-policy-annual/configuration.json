@@ -1,0 +1,146 @@
+{
+  "source_tree_sha256": "35a08352d24292916c2062bf32d6df90d9e84ced83665c847eab7eaaf2ec3679",
+  "configuration": {
+    "environment": {
+      "max_steps": 14600,
+      "dt": 0.025,
+      "allocation_rate_step": 0.02,
+      "allocation_max_substeps": 65536,
+      "consumer_mode": "mixed",
+      "soil_radius_cm": 50.0,
+      "soil_depth_cm": 100.0,
+      "radial_interval_cm": 0.05,
+      "depth_interval_cm": 0.05,
+      "initial_solution_p_um": 1.0,
+      "initial_solution_p_depth_profile": null,
+      "phosphate_diffusion_coefficient_cm2_s": 1e-05,
+      "b_p": 239.0,
+      "phosphate_impedance_factor": 0.308,
+      "diffusion_cfl_safety": 0.8,
+      "uptake_reference_time_days": 1.0,
+      "uptake_transition_exponent": 2.0,
+      "theta_water": 0.3
+    },
+    "species": {
+      "plant": {
+        "initial_biomass": 0.01,
+        "initial_c_pool": null,
+        "initial_p_pool": null,
+        "kleaf": 0.68,
+        "kfroot": 0.18,
+        "amass": 0.05,
+        "jmax": 3.26e-06,
+        "km": 0.0058,
+        "root_radius": 0.01,
+        "specific_root_length": 25434.3,
+        "root_length_density": 1.0,
+        "beta_root_distribution": 0.96,
+        "max_rooting_depth_cm": 150.0,
+        "gamma_c": 0.402,
+        "gamma_p": 1.92,
+        "reproduction_cost_scale": 1.0,
+        "kappa_c": 0.007,
+        "kappa_p": 0.0,
+        "death_fraction": 0.2,
+        "biomass_cap": 50.0,
+        "biomass_observation_reference": 50.0
+      },
+      "fungus": {
+        "initial_biomass": 0.001,
+        "initial_c_pool": null,
+        "initial_p_pool": null,
+        "gamma_c": 0.5,
+        "gamma_p": 1.3,
+        "reproduction_cost_scale": 1.0,
+        "kappa_c": 0.015,
+        "kappa_p": 0.0,
+        "death_fraction": 0.05,
+        "hyphal_radius": 0.0005,
+        "hyphal_tissue_carbon_density": 0.1155,
+        "saturation_density": 2000.0,
+        "jmax": 3.26e-06,
+        "km": 0.0058,
+        "irm_fraction": 0.0
+      }
+    },
+    "ppo": {
+      "TOTAL_TIMESTEPS": 128,
+      "NUM_STEPS": 128,
+      "NUM_ENVS": 1,
+      "NUM_ACTORS": 2,
+      "UPDATE_EPOCHS": 4,
+      "NUM_MINIBATCHES": 4,
+      "DISCOUNT_HALF_LIFE_DAYS": null,
+      "GAE_LAMBDA": 0.95,
+      "VF_COEF": 0.5,
+      "CLIP_EPS": 0.2,
+      "ACTIVATION": "tanh",
+      "LR": 0.00025,
+      "PLANT_INITIAL_TRADE": 0.05,
+      "FUNGUS_INITIAL_TRADE": 0.75,
+      "NORMALIZE_CRITIC_TARGETS": true,
+      "FINITE_HORIZON_RETURNS": true,
+      "TRADE_ONLY": false
+    },
+    "seed": 42
+  },
+  "actor_interface_version": "three-latent-stoichiometric-rate-v2",
+  "environment_state_schema_version": "state-v2",
+  "actor_configuration": {
+    "activation": "tanh",
+    "trade_only": false
+  },
+  "critic_configuration": {
+    "output_units": "raw_returns",
+    "normalization": "loss_only",
+    "clipping_units": "raw_returns"
+  },
+  "random_streams": {
+    "derivation_version": "named-prng-v1",
+    "master_seed": 42,
+    "paired_streams": [],
+    "streams": {
+      "plant_initialization": [
+        3455773297,
+        769043835
+      ],
+      "fungal_initialization": [
+        1023737054,
+        1264337995
+      ],
+      "policy_action_sampling": [
+        192133795,
+        4150576278
+      ],
+      "environment_variation": [
+        3972544592,
+        929184039
+      ],
+      "minibatch_ordering": [
+        3577221232,
+        2821936793
+      ]
+    }
+  },
+  "source_revision": "08bdce050e27bad8c014e071452a3e24dbaaa359",
+  "dependencies": {
+    "jax": "0.9.0",
+    "jaxlib": "0.9.0",
+    "flax": "0.12.3",
+    "optax": "0.2.6",
+    "jaxmarl": "0.0.2"
+  },
+  "python_version": "3.12.9",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "devices": [
+    {
+      "id": 0,
+      "platform": "cpu",
+      "kind": "cpu"
+    }
+  ],
+  "purpose": "untrained latent-location reference; no optimization",
+  "policy_sha256": "6a4f5537cc0d6fdd557ef01e553f81e05e00955c6806f0440950f2456cf5b294",
+  "evaluation_protocol": "latent-location",
+  "episodes": 1
+}
