@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
 import json
 from pathlib import Path
 
@@ -37,6 +38,14 @@ def main() -> None:
         "--finite-horizon-returns", action="store_true",
         help="Treat the declared episode horizon as the PPO return boundary.",
     )
+    parser.add_argument("--plant-initial-trade-rate", type=float, default=PPOConfig.PLANT_INITIAL_TRADE,
+                        help="Initial location-mapped C-transfer rate in inverse days.")
+    parser.add_argument("--fungus-initial-trade-rate", type=float, default=PPOConfig.FUNGUS_INITIAL_TRADE,
+                        help="Initial location-mapped P-transfer rate in inverse days.")
+    parser.add_argument("--trade-threshold", type=float, default=PPOConfig.TRADE_THRESHOLD,
+                        help="Nonnegative shifted-softplus threshold in inverse days.")
+    parser.add_argument("--trade-only", action="store_true",
+                        help="Learn trade while retaining fixed biological rates.")
     args = parser.parse_args()
     config = EnvConfig(
         max_steps=args.num_steps,
@@ -56,6 +65,10 @@ def main() -> None:
         NUM_MINIBATCHES=1,
         UPDATE_EPOCHS=1,
         FINITE_HORIZON_RETURNS=args.finite_horizon_returns,
+        PLANT_INITIAL_TRADE=args.plant_initial_trade_rate,
+        FUNGUS_INITIAL_TRADE=args.fungus_initial_trade_rate,
+        TRADE_THRESHOLD=args.trade_threshold,
+        TRADE_ONLY=args.trade_only,
     )
     random_streams = derive_random_streams(args.seed)
     output = jax.jit(make_train(env, ppo, random_streams))(jax.random.PRNGKey(args.seed))
@@ -65,6 +78,7 @@ def main() -> None:
         args.output,
         parameters,
         consumer_mode=args.mode,
+        ppo_config=ppo,
         random_streams=random_streams,
     )
     print(json.dumps({
@@ -73,6 +87,8 @@ def main() -> None:
         "output": str(args.output),
         "seed": args.seed,
         "total_timesteps": args.total_timesteps,
+        "training_configuration": asdict(ppo),
+        "trade_initialization": ppo.trade_initialization(),
     }, sort_keys=True))
 
 

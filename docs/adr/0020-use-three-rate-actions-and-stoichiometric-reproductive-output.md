@@ -4,6 +4,11 @@
 baseline for subsequent biological simplification. It implements
 [specification #79](https://github.com/isaachcamp/mycormarl/issues/79).
 
+**Update, 2 December 2026:** [ADR-0023](0023-allow-exact-zero-trade-and-restore-fixed-reference-initialization.md)
+extends the trade transform to allow exact zero, restores fixed-reference
+initial trade rates, and supersedes this ADR's actor interface version.
+The coupled allocation and stoichiometric reward remain unchanged.
+
 The four-rate model allowed unmatched reproductive exports, gave trade first
 claim on resources, and made its storage hazard depend on numerical resolution.
 Use three nonnegative intensities `[trade, growth, reproduction]` in inverse

@@ -71,6 +71,22 @@ retaining the fixed two-agent API. Saved bundles must be loaded with
 `mycormarl.policy_artifacts.load_policy_artifact`; unversioned policies and
 artifacts from the previous actor or environment-state schema are rejected.
 
+PPO initializes nominal plant 5% and fungal 75% isolated donor-pool turnover
+over the fixed historical `0.025 day` reference interval: approximately
+`2.0517/day` and `55.4518/day`. These are physical rate targets, independent
+of the runtime timestep; competing biology changes realised transfer.
+The trade mapping has an exact-zero region controlled by `TRADE_THRESHOLD`
+(starting candidate `0.01/day`). The CLI exposes `--trade-threshold`,
+`--plant-initial-trade-rate`, `--fungus-initial-trade-rate`, and `--trade-only`.
+These changes leave exploration widths unchanged.
+
+Programmatic policy saves now require `ppo_config=...` so that the threshold,
+actor mode and initialization are recorded. For evaluation, reconstruct the
+actor using the loaded policy artifact's `actor()` method. Resumable runner
+states also retain their action contract and reject conflicting settings.
+See [ADR-0023](docs/adr/0023-allow-exact-zero-trade-and-restore-fixed-reference-initialization.md)
+for initialization, compatibility and initial zero-reachability limits.
+
 `main.py` is a convenience alias for the example runner. Scientific runs
 should construct explicit `EnvConfig`, `PlantTraits`, `FungusTraits`, and
 `SpeciesParams` values so the parameterisation is recorded with the output.
