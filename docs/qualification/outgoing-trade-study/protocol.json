@@ -1,0 +1,16 @@
+{
+  "environment": {"initial_solution_p_um": 1.0},
+  "ppo": {
+    "NUM_ENVS": 32,
+    "NUM_STEPS": 128,
+    "NUM_MINIBATCHES": 4,
+    "UPDATE_EPOCHS": 4,
+    "TOTAL_TIMESTEPS": 3670016
+  },
+  "seeds": [42, 43, 44],
+  "early_transitions": 131072,
+  "fit_episodes": 16,
+  "test_episodes": 8,
+  "fit_steps": 2000,
+  "evaluation_episodes": 4
+}
