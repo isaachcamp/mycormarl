@@ -58,7 +58,10 @@ def collect_episodes(env, actor, parameters, episode_ids):
         )[1]
 
     scan = jax.jit(episode)
-    episodes = [scan(jax.random.PRNGKey(seed)) for seed in episode_ids]
+    episodes = []
+    for seed in episode_ids:
+        print(f"Recording frozen-policy episode {seed}", flush=True)
+        episodes.append(jax.block_until_ready(scan(jax.random.PRNGKey(seed))))
     return jax.tree.map(lambda *values: jnp.stack(values, axis=1), *episodes)
 
 
@@ -200,6 +203,7 @@ def run(protocol, output):
             return dict(failure=str(error))
 
     seed = seeds[0]
+    print("Initializing the baseline policy pair", flush=True)
     initial = initialize_runner_state(
         baseline, config, derive_random_streams(seed), jax.random.PRNGKey(seed),
     )
@@ -209,6 +213,7 @@ def run(protocol, output):
     diagnostics["initial"], audits["initial"] = diagnose(
         outgoing, actor, initial_parameters, fit_ids, test_ids, counts[2],
     )
+    print("Training the early baseline checkpoint", flush=True)
     early_result = train(baseline, "baseline", seed, max_chunks=1)
     if "failure" in early_result:
         write_json(output / "report.json", dict(
@@ -222,11 +227,13 @@ def run(protocol, output):
         output / "early-policy.msgpack", early_parameters,
         consumer_mode=baseline_config.consumer_mode, random_streams=derive_random_streams(seed),
     )
+    print("Diagnosing the early frozen policy pair", flush=True)
     diagnostics["early"], audits["early"] = diagnose(
         outgoing, actor, early_parameters, fit_ids, test_ids, counts[2],
     )
     paired = []
     for seed in seeds:
+        print(f"Running paired PPO for seed {seed}", flush=True)
         control = evaluate(baseline, actor, train(
             baseline, "baseline", seed, resume=seed == seeds[0],
         ), evaluation_ids)
