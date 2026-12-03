@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import nullcontext
 from dataclasses import asdict, replace
+from datetime import datetime, timezone
 from importlib.metadata import version
 import hashlib
 import json
@@ -96,7 +97,7 @@ def _metadata(env, config, seed):
 
 def run_training(env, config, *, seed, run_dir, chunk_updates=10, resume=False,
                  debug=False, max_chunks=None, evaluate_every=0, evaluation_episodes=1,
-                 record_performance=False, profile_dir=None):
+                 record_performance=False, profile_dir=None, log_checkpoints=False):
     """Train in bounded chunks; each successful chunk commits logs and state.
 
     ``max_chunks`` permits a deliberate stop at a resumable boundary. The total
@@ -259,6 +260,14 @@ def run_training(env, config, *, seed, run_dir, chunk_updates=10, resume=False,
                 _atomic_write(latest, serialization.msgpack_serialize(payload))
                 backup_path = latest
             checkpoint_seconds = time.perf_counter() - checkpoint_start
+            if log_checkpoints:
+                timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                print(
+                    f"{timestamp} checkpoint saved: {latest} "
+                    f"(seed={seed}, update={completed}/{total_updates}, "
+                    f"transitions={completed * rollout})",
+                    flush=True,
+                )
             if record_performance:
                 performance = dict(
                     end_update=completed, updates=count, transitions=count * rollout,

@@ -29,7 +29,14 @@ trap 'status=$?; printf "%s\n" "$status" > "$job_dir/exit-code.txt"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 exec > "$job_dir/job.log" 2>&1
-printf 'Starting outgoing-trade study with protocol %s\n' "$protocol"
+printf '%s Starting outgoing-trade study with protocol %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$protocol"
+printf 'Slurm job %s; hostname=%s; node list=%s; allocated GPU IDs=%s; CUDA_VISIBLE_DEVICES=%s\n' \
+    "$SLURM_JOB_ID" "$(hostname)" "${SLURM_JOB_NODELIST:-unset}" \
+    "${SLURM_JOB_GPUS:-unset}" "${CUDA_VISIBLE_DEVICES:-unset}"
+printf 'Node GPU inventory (index, UUID, PCI bus ID, name, driver version):\n'
+if ! nvidia-smi --query-gpu=index,uuid,pci.bus_id,name,driver_version --format=csv,noheader; then
+    printf 'Could not query GPU inventory with nvidia-smi; continuing to JAX preflight.\n'
+fi
 export JAX_PLATFORMS=cuda,cpu
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
 export PYTHONUNBUFFERED=1

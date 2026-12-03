@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 import json
 from pathlib import Path
 import subprocess
@@ -16,10 +17,18 @@ def test_study_reports_paired_runs_and_whole_episode_diagnostics(tmp_path):
     }))
     root = Path(__file__).resolve().parents[1]
     output = tmp_path / "study"
-    subprocess.run(
+    process = subprocess.run(
         [sys.executable, "scripts/outgoing_trade_study.py", str(config), str(output)],
-        cwd=root, check=True,
+        cwd=root, check=True, capture_output=True, text=True,
     )
+    checkpoint_lines = [
+        line for line in process.stdout.splitlines() if "checkpoint saved:" in line
+    ]
+    assert len(checkpoint_lines) == 8
+    assert all(datetime.fromisoformat(line.split()[0]).utcoffset() == timedelta(0)
+               for line in checkpoint_lines)
+    assert any("outgoing_trade/43/latest.msgpack" in line and "update=2/2" in line
+               for line in checkpoint_lines)
     result = json.loads((output / "report.json").read_text())
     assert result["status"] == "completed"
     assert result["protocol"]["early_transitions"] == 2
