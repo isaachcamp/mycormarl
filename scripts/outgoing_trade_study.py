@@ -234,7 +234,7 @@ def run_study(protocol, output, report):
     def train(env, arm, seed, **kwargs):
         try:
             return run_training(env, config, seed=seed, run_dir=output / arm / str(seed),
-                                chunk_updates=early // rollout, **kwargs)
+                                chunk_updates=early // rollout, log_checkpoints=True, **kwargs)
         except (ValueError, RuntimeError) as error:
             if not any(reason in str(error) for reason in (
                 "allocation integration failed", "plant numerical biomass guard contacted",
