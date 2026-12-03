@@ -24,3 +24,11 @@ Both use the same training seeds and deterministic evaluation episode seeds.
 The report includes fitness, survival and numerical qualification per arm.
 The expanded protocol is written before training, and each training run
 retains its own checkpoints and provenance.
+
+The Slurm launcher stores stdout and stderr in `job-<id>/job.log` and records
+the exit status in `job-<id>/exit-code.txt` when the shell can run its exit
+handler. In `job-<id>/study/report.json`, a running report records the current
+phase and saves frozen-policy results and PPO arms as they finish. Unexpected
+Python errors add a traceback and preserve those results. If the process is
+killed before it can write an error, use the last recorded phase and Slurm
+accounting to locate the interruption.

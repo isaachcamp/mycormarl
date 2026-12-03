@@ -5,6 +5,7 @@ from dataclasses import asdict
 import json
 from pathlib import Path
 import sys
+import traceback
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -25,7 +26,7 @@ from mycormarl.params import EnvConfig, SpeciesParams
 from mycormarl.policy_artifacts import save_policy_artifact
 from mycormarl.plant.traits import PlantTraits
 from mycormarl.random_streams import derive_random_streams
-from mycormarl.training import run_training
+from mycormarl.training import _atomic_write, run_training
 
 
 def collect_episodes(env, actor, parameters, episode_ids):
@@ -181,6 +182,30 @@ def evaluate(env, actor, result, episode_ids):
 
 
 def run(protocol, output):
+    output.mkdir(parents=True, exist_ok=False)
+    report = dict(
+        status="running", phase="setup", protocol=protocol, frozen_policy={}, paired_ppo=[],
+        ppo_target_audit=dict(lambda_one_matches_episode_returns=False, max_absolute_error={}),
+    )
+    report_path = output / "report.json"
+    write_json(report_path, report)
+    try:
+        run_study(protocol, output, report)
+    except (Exception, KeyboardInterrupt) as error:
+        # A serialization error may itself have interrupted the last update.
+        saved = json.loads(report_path.read_text())
+        saved.update(status="interrupted" if isinstance(error, KeyboardInterrupt) else "failed",
+                     failure=dict(type=type(error).__name__, message=str(error),
+                                  traceback=traceback.format_exc()))
+        write_json(report_path, saved)
+        raise
+
+
+def run_study(protocol, output, report):
+    def save(phase, **fields):
+        report.update(phase=phase, **fields)
+        write_json(output / "report.json", report)
+
     seeds = protocol["seeds"]
     baseline_config = EnvConfig(**protocol.get("environment", {})).replace(observe_outgoing_trade=False)
     config = PPOConfig(**(protocol["ppo"] | dict(FINITE_HORIZON_RETURNS=True)))
@@ -201,7 +226,6 @@ def run(protocol, output):
     fit_ids = list(range(10000, 10000 + counts[0]))
     test_ids = list(range(10000 + counts[0], 10000 + sum(counts[:2])))
     evaluation_ids = list(range(test_ids[-1] + 1, test_ids[-1] + 1 + evaluation_episodes))
-    output.mkdir(parents=True, exist_ok=False)
     declared = dict(protocol, environment=asdict(baseline_config), ppo=asdict(config),
                     frozen_training_seed=seeds[0], fit_episode_ids=fit_ids,
                     test_episode_ids=test_ids, evaluation_episode_ids=evaluation_ids)
@@ -220,34 +244,36 @@ def run(protocol, output):
             return dict(failure=str(error))
 
     seed = seeds[0]
+    save("initializing_baseline_policy", protocol=declared, seed=seed)
     print("Initializing the baseline policy pair", flush=True)
     initial = initialize_runner_state(
         baseline, config, derive_random_streams(seed), jax.random.PRNGKey(seed),
     )
     initial_parameters = parameters(initial)
     del initial
-    diagnostics, audits = {}, {}
+    diagnostics = report["frozen_policy"]
+    audits = report["ppo_target_audit"]["max_absolute_error"]
+
     def diagnose_phase(phase, frozen_parameters):
+        save(f"diagnosing_{phase}_frozen_policy")
         try:
             diagnostics[phase], audits[phase] = diagnose(
                 outgoing, actor, frozen_parameters, fit_ids, test_ids, counts[2],
             )
         except EvaluationNumericalError as error:
-            write_json(output / "report.json", dict(
-                protocol=declared, status="frozen_policy_rejected", phase=phase,
-                failure=error.failure, frozen_policy=diagnostics,
-            ))
+            save(phase, status="frozen_policy_rejected", failure=error.failure)
             raise SystemExit(f"{phase} frozen policy, episode seed {error.failure['seed']}: {error}")
+        save(f"{phase}_frozen_policy_complete")
 
     diagnose_phase("initial", initial_parameters)
+    save("training_early_baseline", arm="baseline")
     print("Training the early baseline checkpoint", flush=True)
     early_result = train(baseline, "baseline", seed, max_chunks=1)
     if "failure" in early_result:
-        write_json(output / "report.json", dict(
-            protocol=declared, status="early_checkpoint_rejected",
-            failure=early_result["failure"], frozen_policy=diagnostics,
-        ))
+        save("training_early_baseline", status="early_checkpoint_rejected",
+             failure=early_result["failure"])
         raise SystemExit("Early baseline checkpoint failed numerical qualification")
+    save("saving_early_baseline")
     early_parameters = parameters(early_result["runner_state"])
     del early_result
     save_policy_artifact(
@@ -256,30 +282,31 @@ def run(protocol, output):
     )
     print("Diagnosing the early frozen policy pair", flush=True)
     diagnose_phase("early", early_parameters)
-    paired = []
+    report["ppo_target_audit"]["lambda_one_matches_episode_returns"] = True
+    paired = report["paired_ppo"]
     for seed in seeds:
         print(f"Running paired PPO for seed {seed}", flush=True)
-        control = evaluate(baseline, actor, train(
-            baseline, "baseline", seed, resume=seed == seeds[0],
-        ), evaluation_ids)
-        treatment = evaluate(outgoing, actor, train(
-            outgoing, "outgoing_trade", seed,
-        ), evaluation_ids)
-        row = dict(seed=seed, baseline=control, outgoing_trade=treatment)
+        row = dict(seed=seed)
+        paired.append(row)
+        for arm, env in (("baseline", baseline), ("outgoing_trade", outgoing)):
+            save("training_ppo", seed=seed, arm=arm)
+            trained = train(env, arm, seed, resume=arm == "baseline" and seed == seeds[0])
+            save("evaluating_ppo", seed=seed, arm=arm)
+            row[arm] = evaluate(env, actor, trained, evaluation_ids)
+            del trained
+            save("ppo_arm_complete")
+        control, treatment = row["baseline"], row["outgoing_trade"]
         if control["status"] == treatment["status"] == "passed_numerical_checks":
             row["fitness_change"] = {
                 agent: treatment["fitness"][agent] - control["fitness"][agent]
                 for agent in baseline.agents
             }
-        paired.append(row)
-    write_json(output / "report.json", dict(
-        protocol=declared, frozen_policy=diagnostics, paired_ppo=paired,
-        ppo_target_audit=dict(lambda_one_matches_episode_returns=True, max_absolute_error=audits),
-    ))
+        save("ppo_pair_complete")
+    save("complete", status="completed", seed=None, arm=None)
 
 
 def write_json(path, value):
-    path.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n")
+    _atomic_write(path, (json.dumps(value, indent=2, allow_nan=False) + "\n").encode())
 
 
 def main():

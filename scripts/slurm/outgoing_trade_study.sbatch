@@ -26,6 +26,8 @@ job_dir="$output_root/job-$SLURM_JOB_ID"
 mkdir -p "$output_root"
 mkdir "$job_dir"
 trap 'status=$?; printf "%s\n" "$status" > "$job_dir/exit-code.txt"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 exec > "$job_dir/job.log" 2>&1
 printf 'Starting outgoing-trade study with protocol %s\n' "$protocol"
 export JAX_PLATFORMS=cuda,cpu

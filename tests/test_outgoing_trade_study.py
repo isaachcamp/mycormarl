@@ -21,6 +21,7 @@ def test_study_reports_paired_runs_and_whole_episode_diagnostics(tmp_path):
         cwd=root, check=True,
     )
     result = json.loads((output / "report.json").read_text())
+    assert result["status"] == "completed"
     assert result["protocol"]["early_transitions"] == 2
     assert (output / "early-policy.msgpack").is_file()
     assert set(result["frozen_policy"]) == {"initial", "early"}
@@ -40,3 +41,21 @@ def test_study_reports_paired_runs_and_whole_episode_diagnostics(tmp_path):
             assert pair[arm]["status"] == "passed_numerical_checks"
             assert set(pair[arm]["fitness"]) == {"plant", "fungus"}
             assert set(pair[arm]["survival_fraction"]) == {"plant", "fungus"}
+
+
+
+def test_study_records_unexpected_setup_error(tmp_path):
+    config = tmp_path / "protocol.json"
+    config.write_text("{}")
+    root = Path(__file__).resolve().parents[1]
+    output = tmp_path / "study"
+    process = subprocess.run(
+        [sys.executable, "scripts/outgoing_trade_study.py", str(config), str(output)],
+        cwd=root, capture_output=True, text=True,
+    )
+    assert process.returncode == 1
+    report = json.loads((output / "report.json").read_text())
+    assert report["status"] == "failed"
+    assert report["phase"] == "setup"
+    assert report["failure"]["type"] == "KeyError"
+    assert "seeds" in report["failure"]["traceback"]
