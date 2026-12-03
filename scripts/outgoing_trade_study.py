@@ -44,12 +44,13 @@ def collect_episodes(env, actor, parameters, episode_ids):
                 agent: transition_to_ppo_fields(transition, finite_horizon_returns=True)
                 for agent, transition in info["transitions"].items()
             }
-            qualified = (~active) | (
-                info["plant"]["allocation_converged"].all()
-                & info["fungus"]["allocation_converged"].all()
-                & ~info["plant"]["biomass_guard_contact"].any()
+            checks = dict(
+                plant_allocation_converged=info["plant"]["allocation_converged"].all(),
+                fungus_allocation_converged=info["fungus"]["allocation_converged"].all(),
+                biomass_guard_contact=info["plant"]["biomass_guard_contact"].any(),
+                plant_biomass=info["plant"]["biomass"].squeeze(),
             )
-            row = (observations, rewards, fields, active, qualified)
+            row = (observations, rewards, fields, active, checks)
             return (key, following, state, active & ~dones["__all__"]), row
 
         return jax.lax.scan(
@@ -61,7 +62,25 @@ def collect_episodes(env, actor, parameters, episode_ids):
     episodes = []
     for seed in episode_ids:
         print(f"Recording frozen-policy episode {seed}", flush=True)
-        episodes.append(jax.block_until_ready(scan(jax.random.PRNGKey(seed))))
+        observations, rewards, fields, active, checks = jax.block_until_ready(
+            scan(jax.random.PRNGKey(seed))
+        )
+        allocation_ok = checks["plant_allocation_converged"] & checks["fungus_allocation_converged"]
+        failures = np.flatnonzero(active & (~allocation_ok | checks["biomass_guard_contact"]))
+        if failures.size:
+            index = int(failures[0])
+            biomass = float(checks["plant_biomass"][index])
+            raise EvaluationNumericalError(dict(
+                reason="biomass_guard_contact" if allocation_ok[index] else "allocation_integration",
+                seed=seed, protocol="sampled-policy", step=index + 1,
+                time_days=(index + 1) * env.config.dt,
+                plant_allocation_converged=bool(checks["plant_allocation_converged"][index]),
+                fungus_allocation_converged=bool(checks["fungus_allocation_converged"][index]),
+                biomass_guard_contact=bool(checks["biomass_guard_contact"][index]),
+                plant_biomass=biomass if np.isfinite(biomass) else str(biomass),
+                plant_biomass_cap=env.species.plant.biomass_cap,
+            ))
+        episodes.append((observations, rewards, fields, active))
     return jax.tree.map(lambda *values: jnp.stack(values, axis=1), *episodes)
 
 
@@ -91,11 +110,9 @@ def fit_value(actor, features, targets, held_out, key, steps):
 
 
 def diagnose(env, actor, parameters, fit_ids, test_ids, fit_steps):
-    obs, rewards, fields, active, qualified = collect_episodes(
+    obs, rewards, fields, active = collect_episodes(
         env, actor, parameters, fit_ids + test_ids,
     )
-    if not bool(qualified.all()):
-        raise ValueError("frozen-policy episode failed numerical qualification")
     report = {"fit_episode_ids": fit_ids, "test_episode_ids": test_ids, "agents": {}}
     audit_error = {}
     for index, agent in enumerate(env.agents):
@@ -210,9 +227,19 @@ def run(protocol, output):
     initial_parameters = parameters(initial)
     del initial
     diagnostics, audits = {}, {}
-    diagnostics["initial"], audits["initial"] = diagnose(
-        outgoing, actor, initial_parameters, fit_ids, test_ids, counts[2],
-    )
+    def diagnose_phase(phase, frozen_parameters):
+        try:
+            diagnostics[phase], audits[phase] = diagnose(
+                outgoing, actor, frozen_parameters, fit_ids, test_ids, counts[2],
+            )
+        except EvaluationNumericalError as error:
+            write_json(output / "report.json", dict(
+                protocol=declared, status="frozen_policy_rejected", phase=phase,
+                failure=error.failure, frozen_policy=diagnostics,
+            ))
+            raise SystemExit(f"{phase} frozen policy, episode seed {error.failure['seed']}: {error}")
+
+    diagnose_phase("initial", initial_parameters)
     print("Training the early baseline checkpoint", flush=True)
     early_result = train(baseline, "baseline", seed, max_chunks=1)
     if "failure" in early_result:
@@ -228,9 +255,7 @@ def run(protocol, output):
         consumer_mode=baseline_config.consumer_mode, random_streams=derive_random_streams(seed),
     )
     print("Diagnosing the early frozen policy pair", flush=True)
-    diagnostics["early"], audits["early"] = diagnose(
-        outgoing, actor, early_parameters, fit_ids, test_ids, counts[2],
-    )
+    diagnose_phase("early", early_parameters)
     paired = []
     for seed in seeds:
         print(f"Running paired PPO for seed {seed}", flush=True)
