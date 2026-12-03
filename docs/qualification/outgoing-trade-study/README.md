@@ -7,7 +7,8 @@ uv run python scripts/outgoing_trade_study.py \
   docs/qualification/outgoing-trade-study/protocol.json outputs/outgoing-trade-study
 ```
 
-The protocol fixes 1.0 µM initial solution P and a 128-step rollout. The
+The protocol fixes 1.0 µM initial solution P, a 120-day episode horizon
+(4,800 steps at 0.025 days per step), and a 128-step PPO rollout. The
 diagnostic freezes the initial five-feature policies and the baseline policy
 pair from seed 42 at 131,072 transitions. It samples each whole episode once
 per policy pair, then compares value fits on those same observations and
