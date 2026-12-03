@@ -130,6 +130,12 @@ class PolicyIntervalMycorMarl(AutoResetMixin, MultiAgentEnv):
             infos[agent]["reproductive_fitness_from_components"] = jnp.sum(
                 infos_history[agent]["reproductive_fitness_from_components"], axis=0
             )
+        if self.config.observe_outgoing_trade:
+            state = state.replace(
+                plant_last_c_sent=infos[PLANT]["trade_out"],
+                fungus_last_p_sent=infos[FUNGUS]["trade_out"],
+            )
+            observations = self.numerical_environment.get_obs(state)
         for agent, active in ((PLANT, self.numerical_environment.plant_active), (FUNGUS, self.numerical_environment.fungus_active)):
             start = jnp.logical_and(active, ~getattr(initial_state, f"{agent}_dead")).squeeze()
             end = jnp.logical_and(active, ~getattr(state, f"{agent}_dead")).squeeze()

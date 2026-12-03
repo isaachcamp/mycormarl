@@ -30,7 +30,7 @@ from mycormarl.soil import (
     validate_linear_buffer_parameters,
 )
 from mycormarl.plant import photosynthesise
-from mycormarl.observations import actor_observation
+from mycormarl.observations import actor_observation, bounded_saturating_ratio
 from mycormarl.state import State
 from mycormarl.transition import Transition
 
@@ -116,7 +116,7 @@ class BaseMycorMarl(AutoResetMixin, MultiAgentEnv):
             self.z_edges.shape[0] - 1,
         )
 
-        obs_dim = 5
+        obs_dim = 6 if config.observe_outgoing_trade else 5
 
         self.action_set = jnp.array(
             [Actions.trade, Actions.growth, Actions.reproduction]
@@ -165,7 +165,7 @@ class BaseMycorMarl(AutoResetMixin, MultiAgentEnv):
             & ~state.fungus_dead
         )
 
-        return {
+        observations = {
             PLANT: actor_observation(
                 biomass=state.plant_biomass,
                 biomass_reference=plant_biomass_reference,
@@ -199,6 +199,18 @@ class BaseMycorMarl(AutoResetMixin, MultiAgentEnv):
                 operational=~state.fungus_dead,
             ),
         }
+
+        if self.config.observe_outgoing_trade:
+            for agent, sent, dead in (
+                (PLANT, state.plant_last_c_sent, state.plant_dead),
+                (FUNGUS, state.fungus_last_p_sent, state.fungus_dead),
+            ):
+                # Scale relative to one native resource unit (g C or mg P).
+                feature = bounded_saturating_ratio(sent, jnp.asarray(1.0))
+                observations[agent] = jnp.concatenate(
+                    (observations[agent], jnp.where(dead, 0.0, feature))
+                )
+        return observations
 
     def _initial_state(self) -> State:
         """Build biological pools, P state, and biomass-derived geometry.
@@ -274,6 +286,8 @@ class BaseMycorMarl(AutoResetMixin, MultiAgentEnv):
             )]),
             plant_last_p_received=jnp.array([0.0]),
             fungus_last_c_received=jnp.array([0.0]),
+            plant_last_c_sent=jnp.array([0.0]),
+            fungus_last_p_sent=jnp.array([0.0]),
             soil_labile_p=soil_labile_p,
             root_length_density=root_length_density,
             hyphae_length_density=hyphae_length_density,
@@ -443,6 +457,8 @@ class BaseMycorMarl(AutoResetMixin, MultiAgentEnv):
             fungus_last_c_received=jnp.where(
                 fungus_operational_at_end, plant_c_trade_out, 0.0
             ),
+            plant_last_c_sent=plant_c_trade_out,
+            fungus_last_p_sent=fungus_p_trade_out,
             # P accounting vars.
             cumulative_plant_p_mortality_loss_mg=(
                 state.cumulative_plant_p_mortality_loss_mg

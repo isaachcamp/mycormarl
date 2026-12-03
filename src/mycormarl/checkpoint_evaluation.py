@@ -654,6 +654,12 @@ def evaluate_policy_summary(
     }
 
 
+def _validate_checkpoint_observations(metadata, environment):
+    saved_environment = metadata.get("configuration", {}).get("environment", {})
+    if saved_environment.get("observe_outgoing_trade", False) != environment.config.observe_outgoing_trade:
+        raise ValueError("checkpoint and evaluation environment observation contracts differ")
+
+
 def evaluate_checkpoint(
     path: str | Path,
     environment: BaseMycorMarl,
@@ -673,6 +679,7 @@ def evaluate_checkpoint(
         or metadata.get("environment_state_schema_version") != ENVIRONMENT_STATE_SCHEMA_VERSION
     ):
         raise ValueError("incompatible training checkpoint")
+    _validate_checkpoint_observations(metadata, environment)
     try:
         parameters = {
             PLANT: payload["runner_state"]["0"][PLANT]["params"],
@@ -709,6 +716,7 @@ def evaluate_checkpoint_summary(
         or metadata.get("environment_state_schema_version") != ENVIRONMENT_STATE_SCHEMA_VERSION
     ):
         raise ValueError("incompatible training checkpoint")
+    _validate_checkpoint_observations(metadata, environment)
     try:
         parameters = {
             PLANT: payload["runner_state"]["0"][PLANT]["params"],
