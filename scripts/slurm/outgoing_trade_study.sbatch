@@ -22,9 +22,15 @@ output_root="$1"
 protocol="${2:-docs/qualification/outgoing-trade-study/protocol.json}"
 cd "${MYCORMARL_REPO_DIR:-${SLURM_SUBMIT_DIR:-$PWD}}"
 python_bin="${MYCORMARL_PYTHON:-$PWD/.venv/bin/python}"
+job_dir="$output_root/job-$SLURM_JOB_ID"
+mkdir -p "$output_root"
+mkdir "$job_dir"
+trap 'status=$?; printf "%s\n" "$status" > "$job_dir/exit-code.txt"' EXIT
+exec > "$job_dir/job.log" 2>&1
+printf 'Starting outgoing-trade study with protocol %s\n' "$protocol"
 export JAX_PLATFORMS=cuda,cpu
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
 export PYTHONUNBUFFERED=1
 
 "$python_bin" -c 'import jax; assert len(jax.devices()) == 1 and jax.devices()[0].platform == "gpu" and jax.local_devices(backend="cpu"), "Expected one JAX GPU and a local CPU backend"'
-exec "$python_bin" scripts/outgoing_trade_study.py "$protocol" "$output_root/job-$SLURM_JOB_ID"
+"$python_bin" scripts/outgoing_trade_study.py "$protocol" "$job_dir/study"
