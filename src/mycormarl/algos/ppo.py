@@ -215,7 +215,7 @@ def latent_to_rate_action(
     return jnp.concatenate((trade_rate, biological_rates), axis=-1)
 
 
-CRITIC_MODES = ("local", "compact", "clock_residual")
+CRITIC_MODES = ("local", "compact", "clock_residual", "compact_soil")
 
 
 @dataclass(frozen=True)
@@ -515,7 +515,11 @@ def initialize_runner_state(
     init_x = jnp.zeros((1, env.observation_spaces[PLANT].shape[0]))
     init_critic_obs = (
         None if config.CRITIC_MODE == "local"
-        else jax.vmap(env.get_global_obs)(env_state, obs)[:1]
+        else jax.vmap(
+            lambda state, observations: env.get_global_obs(
+                state, observations, include_soil=config.CRITIC_MODE == "compact_soil",
+            )
+        )(env_state, obs)[:1]
     )
     policies = {
         PLANT: ActorCritic(
@@ -605,8 +609,15 @@ def make_train(
         raise ValueError(f"CRITIC_MODE must be one of {CRITIC_MODES}")
     global_critic = config.CRITIC_MODE != "local"
 
+    soil_critic = config.CRITIC_MODE == "compact_soil"
+
+    def global_observation(state, observations):
+        return env.get_global_obs(state, observations, include_soil=soil_critic)
+
     def step_with_global_obs(key, state, actions):
-        return env.step(key, state, actions, include_global_observation=True)
+        return env.step(
+            key, state, actions, include_global_observation=True, include_soil_observation=soil_critic,
+        )
 
     batch_step = jax.vmap(step_with_global_obs if global_critic else env.step)
 
@@ -740,7 +751,7 @@ def make_train(
                 )
                 plant_obs_batch, fungus_obs_batch = obs_batch[0], obs_batch[1]
                 critic_obs = (
-                    jax.vmap(env.get_global_obs)(env_state, last_obs) if global_critic else None
+                    jax.vmap(global_observation)(env_state, last_obs) if global_critic else None
                 )
                 episode_quarter = jnp.minimum((4 * env.episode_fraction(env_state)).astype(jnp.int32), 3)
 

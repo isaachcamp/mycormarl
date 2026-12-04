@@ -34,7 +34,7 @@ def test_global_snapshot_keeps_terminal_clock_separate_from_reset(held):
     assert obs["plant"].shape == (5,)
 
 
-@pytest.mark.parametrize("mode", ["compact", "clock_residual"])
+@pytest.mark.parametrize("mode", ["compact", "clock_residual", "compact_soil"])
 def test_ppo_uses_shared_global_values_and_local_actions(mode):
     from dataclasses import replace
 
