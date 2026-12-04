@@ -10,6 +10,7 @@ from flax import serialization
 import pytest
 
 from mycormarl.random_streams import derive_random_streams
+from mycormarl.algos.ppo import PPOConfig
 from mycormarl.policy_artifacts import (
     ACTOR_INTERFACE_VERSION,
     ENVIRONMENT_STATE_SCHEMA_VERSION,
@@ -42,7 +43,7 @@ def test_policy_artifact_round_trip_identifies_current_interfaces(tmp_path):
         "fungus": {"head": jnp.array([3.0, 4.0])},
     }
 
-    save_policy_artifact(output, parameters, consumer_mode="mixed")
+    save_policy_artifact(output, parameters, consumer_mode="mixed", ppo_config=PPOConfig())
     artifact = load_policy_artifact(output)
 
     assert artifact.actor_interface_version == ACTOR_INTERFACE_VERSION
@@ -68,11 +69,45 @@ def test_policy_artifact_can_record_named_random_streams(tmp_path):
     save_policy_artifact(
         output,
         {"plant": {}, "fungus": {}},
-        consumer_mode="mixed",
+        consumer_mode="mixed", ppo_config=PPOConfig(),
         random_streams=streams,
     )
 
     assert load_policy_artifact(output).random_streams == streams.to_dict()
+
+
+def test_policy_contract_round_trip_preserves_nondefault_threshold_and_rate_provenance(tmp_path):
+    config = PPOConfig(TRADE_THRESHOLD=.2, PLANT_INITIAL_TRADE=.3, TRADE_ONLY=True)
+    output = tmp_path / "threshold.msgpack"
+    save_policy_artifact(output, {"plant": {}, "fungus": {}},
+                         consumer_mode="mixed", ppo_config=config)
+    artifact = load_policy_artifact(output)
+    assert artifact.actor().trade_threshold == .2
+    assert artifact.actor().trade_only is True
+    assert artifact.training_configuration["PLANT_INITIAL_TRADE"] == .3
+    assert artifact.trade_initialization["plant"]["source"] == "physical-rate-override"
+    assert artifact.trade_initialization["plant"]["reference_interval_days"] is None
+    assert artifact.trade_initialization["fungus"]["reference_interval_days"] == .025
+    assert artifact.trade_initialization["fungus"]["isolated_pool_fraction"] == .75
+
+
+@pytest.mark.parametrize("fault", ["missing", "negative", "inconsistent", "old-interface"])
+def test_loader_rejects_missing_invalid_or_inconsistent_trade_semantics(tmp_path, fault):
+    output = tmp_path / "bad.msgpack"
+    save_policy_artifact(output, {"plant": {}, "fungus": {}},
+                         consumer_mode="mixed", ppo_config=PPOConfig())
+    payload = serialization.msgpack_restore(output.read_bytes())
+    if fault == "missing":
+        del payload["actor_configuration"]["trade_threshold"]
+    elif fault == "negative":
+        payload["actor_configuration"]["trade_threshold"] = -.1
+    elif fault == "inconsistent":
+        payload["actor_configuration"]["trade_threshold"] = .2
+    else:
+        payload["actor_interface_version"] = "three-latent-stoichiometric-rate-v2"
+    output.write_bytes(serialization.msgpack_serialize(payload))
+    with pytest.raises(ValueError):
+        load_policy_artifact(output)
 
 
 def test_loader_rejects_unversioned_legacy_parameter_tree(tmp_path):
@@ -101,7 +136,7 @@ def test_loader_rejects_incompatible_interface_versions(
     """Policies tied to old actor or environment-state semantics fail clearly."""
     output = tmp_path / "policies.msgpack"
     save_policy_artifact(
-        output, {"plant": {}, "fungus": {}}, consumer_mode="mixed"
+        output, {"plant": {}, "fungus": {}}, consumer_mode="mixed", ppo_config=PPOConfig()
     )
     payload = serialization.msgpack_restore(output.read_bytes())
     payload[metadata_key] = "legacy"
@@ -160,4 +195,9 @@ def test_training_cli_selects_consumer_mode_and_writes_versioned_policy(tmp_path
     assert completed.returncode == 0, completed.stderr
     summary = json.loads(completed.stdout.strip().splitlines()[-1])
     assert summary["consumer_mode"] == "plant-only"
-    assert load_policy_artifact(output).consumer_mode == "plant-only"
+    artifact = load_policy_artifact(output)
+    assert artifact.consumer_mode == "plant-only"
+    assert artifact.training_configuration == summary["training_configuration"]
+    assert artifact.trade_initialization == summary["trade_initialization"]
+    assert artifact.trade_initialization["plant"]["reference_interval_days"] == .025
+    assert artifact.actor().trade_threshold == .01

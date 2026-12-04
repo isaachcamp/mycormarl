@@ -49,7 +49,7 @@ def main():
         parameters=reproduction_heavy_reference(parameters)
     args.output_dir.mkdir(parents=True,exist_ok=False)
     policy_path=args.output_dir/('initial-policy.msgpack' if args.reference=='initial' else 'static-policy.msgpack')
-    save_policy_artifact(policy_path,parameters,consumer_mode=env.config.consumer_mode,random_streams=streams)
+    save_policy_artifact(policy_path,parameters,consumer_mode=env.config.consumer_mode,ppo_config=ppo,random_streams=streams)
     metadata=_metadata(env,ppo,args.seed)
     metadata.update(purpose='initial/static latent-location reference; no optimization',
                     policy_sha256=hashlib.sha256(policy_path.read_bytes()).hexdigest(),
@@ -64,7 +64,7 @@ def main():
         print(f'Completed {stage}: {report.get("status", "passes="+str(report.get("passes")))}; '
               f'{report["wall_seconds"]:.2f}s',flush=True)
     try:
-        actor=ActorCritic(activation=ppo.ACTIVATION)
+        actor=ActorCritic(**ppo.actor_configuration())
         if args.refine:
             result=qualify_policy(env,parameters,episodes=1,seed=evaluation_seed,actor=actor,on_progress=progress)
             result['interpretation']='A frozen reference qualification, not a multi-seed learned baseline.'

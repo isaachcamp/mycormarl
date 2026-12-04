@@ -58,6 +58,14 @@ def main() -> None:
     parser.add_argument('--evaluate-every', type=int, default=0,
                         help='Evaluate at chunk boundaries crossing this update interval; 0 disables.')
     parser.add_argument('--evaluation-episodes', type=int, default=1)
+    parser.add_argument("--plant-initial-trade-rate", type=float, default=PPOConfig.PLANT_INITIAL_TRADE,
+                        help="Initial location-mapped C-transfer rate in inverse days.")
+    parser.add_argument("--fungus-initial-trade-rate", type=float, default=PPOConfig.FUNGUS_INITIAL_TRADE,
+                        help="Initial location-mapped P-transfer rate in inverse days.")
+    parser.add_argument("--trade-threshold", type=float, default=PPOConfig.TRADE_THRESHOLD,
+                        help="Nonnegative shifted-softplus threshold in inverse days.")
+    parser.add_argument("--trade-only", action="store_true",
+                        help="Learn trade while retaining fixed biological rates.")
     args = parser.parse_args()
     environment = dict(dt=.025, soil_radius_cm=1., soil_depth_cm=1.,
                        radial_interval_cm=.1, depth_interval_cm=.1)
@@ -77,6 +85,10 @@ def main() -> None:
         GAE_LAMBDA=args.gae_lambda, VF_COEF=args.vf_coef,
         FINITE_HORIZON_RETURNS=args.finite_horizon_returns,
         CRITIC_MODE=args.critic_mode,
+        PLANT_INITIAL_TRADE=args.plant_initial_trade_rate,
+        FUNGUS_INITIAL_TRADE=args.fungus_initial_trade_rate,
+        TRADE_THRESHOLD=args.trade_threshold,
+        TRADE_ONLY=args.trade_only,
     )
     if any(value < 1 for value in (args.num_envs, args.num_steps, args.episode_steps,
                                    args.update_epochs, args.num_minibatches)):
@@ -105,6 +117,7 @@ def main() -> None:
         args.output,
         parameters,
         consumer_mode=args.mode,
+        ppo_config=ppo,
         random_streams=random_streams,
     )
     print(json.dumps({
@@ -115,6 +128,8 @@ def main() -> None:
         "run_dir": str(run_dir),
         "completed_updates": output["completed_updates"],
         "total_timesteps": args.total_timesteps,
+        "training_configuration": asdict(ppo),
+        "trade_initialization": ppo.trade_initialization(),
     }, sort_keys=True))
 
 

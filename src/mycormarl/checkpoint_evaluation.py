@@ -17,6 +17,7 @@ from mycormarl.soil.phosphate_units import MICROMOL_P_TO_MG_P
 
 from mycormarl.algos.ppo import ActorCritic, latent_to_rate_action
 from mycormarl.trade_only import fixed_allocation_rate_action
+from mycormarl.policy_actions import trade_latent_to_rate, validate_actor_configuration
 from mycormarl.environments.base_mycor import FUNGUS, PLANT, BaseMycorMarl
 from mycormarl.policy_artifacts import (
     ACTOR_INTERFACE_VERSION,
@@ -70,28 +71,13 @@ class SampledPolicyEvaluation:
 
 
 CheckpointEvaluation = LatentLocationEvaluation | SampledPolicyEvaluation
-_LEGACY_ACTOR_CONFIGURATION = {"activation": "tanh"}
 
 
 def _actor_from_checkpoint_metadata(metadata: Mapping[str, Any]) -> ActorCritic:
-    """Reconstruct the actor architecture that produced checkpoint parameters.
-
-    Phase-1 checkpoints written before actor settings were persisted used the
-    production PPO default, ``tanh``. Keeping that compatibility path explicit
-    avoids silently evaluating them with the module's unrelated ReLU default.
-    """
+    """Require explicit action semantics for the current actor interface."""
     configuration = metadata.get("actor_configuration")
-    if configuration is None:
-        configuration = _LEGACY_ACTOR_CONFIGURATION
-    if not isinstance(configuration, Mapping):
-        raise ValueError("training checkpoint actor configuration is invalid")
-    activation = configuration.get("activation")
-    if activation not in {"relu", "tanh"}:
-        raise ValueError("training checkpoint actor activation is unsupported")
-    trade_only = configuration.get("trade_only", False)
-    if not isinstance(trade_only, bool):
-        raise ValueError("training checkpoint trade-only actor setting is invalid")
-    return ActorCritic(activation=activation, trade_only=trade_only)
+    validate_actor_configuration(configuration)
+    return ActorCritic(**configuration)
 
 
 def _plain(value: Any) -> Any:
@@ -287,9 +273,9 @@ def _actions(
                 * jax.random.normal(biological_rate_key, policy.biological_rate_loc.shape)
             )
         actions[agent] = (
-            fixed_allocation_rate_action(jax.nn.softplus(trade_latent))
+            fixed_allocation_rate_action(trade_latent_to_rate(trade_latent, actor.trade_threshold))
             if actor.trade_only else latent_to_rate_action(
-                trade_latent, biological_rate_latent
+                trade_latent, biological_rate_latent, trade_threshold=actor.trade_threshold
             )
         )
     return actions, key
@@ -749,7 +735,7 @@ def evaluate_checkpoint_summary(
 
 
 def actor_from_checkpoint_metadata(metadata):
-    """Construct the actor described by current or supported historical metadata."""
+    """Construct the actor from an explicit current action contract."""
     return _actor_from_checkpoint_metadata(metadata)
 
 

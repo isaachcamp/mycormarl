@@ -381,8 +381,8 @@ def test_rollout_distinguishes_death_transition_from_dead_padding():
         jnp.zeros_like(fungus_parameters["trade_head"]["kernel"]),
     )
     assert jnp.allclose(
-        fungus_parameters["trade_head"]["bias"],
-        jnp.log(jnp.expm1(0.75)),
+        jax.nn.softplus(fungus_parameters["trade_head"]["bias"]) - PPOConfig.TRADE_THRESHOLD,
+        PPOConfig.FUNGUS_INITIAL_TRADE,
     )
     assert jnp.array_equal(
         fungus_parameters["trade_log_std"],

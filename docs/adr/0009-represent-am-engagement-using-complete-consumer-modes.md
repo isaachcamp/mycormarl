@@ -2,6 +2,12 @@
 
 **Status:** Accepted
 
+**Update, 2 December 2026:** [ADR-0023](0023-allow-exact-zero-trade-and-restore-fixed-reference-initialization.md)
+extends the policy mapping to support exact-zero outgoing transfer. The
+strictly positive policy-support statements below describe the earlier
+baseline. The complete consumer-mode association decision and distinction
+between transfer cessation and absence of association remain in force.
+
 ## Context
 
 In `mixed`, the model begins with a living established fungus, fungal reserves,

@@ -144,6 +144,7 @@ def test_checkpoint_evaluation_and_artifact_preserve_the_complete_trace(tmp_path
         "metadata": {
             "actor_interface_version": ACTOR_INTERFACE_VERSION,
             "environment_state_schema_version": "state-v2",
+            "actor_configuration": {"activation": "relu", "trade_only": False, "trade_threshold": .01},
         },
         "runner_state": {
             "0": {
@@ -161,10 +162,11 @@ def test_checkpoint_evaluation_and_artifact_preserve_the_complete_trace(tmp_path
     assert '"protocol": "latent-location"' in artifact.read_text(encoding="utf-8")
 
 
-def test_checkpoint_evaluation_reconstructs_the_saved_actor_activation(tmp_path):
+@pytest.mark.parametrize("protocol", ["latent-location", "sampled-policy"])
+def test_checkpoint_evaluation_reconstructs_the_saved_actor_activation(tmp_path, protocol):
     """Checkpoint evaluation must not apply tanh-trained weights with ReLU."""
     environment = _environment()
-    actor = ActorCritic(activation="tanh")
+    actor = ActorCritic(activation="tanh", trade_threshold=.2)
     observations, _ = environment.reset(jax.random.PRNGKey(0))
     parameters = {
         agent: actor.init(jax.random.PRNGKey(index + 1), observations[agent])
@@ -183,7 +185,7 @@ def test_checkpoint_evaluation_reconstructs_the_saved_actor_activation(tmp_path)
         "metadata": {
             "actor_interface_version": ACTOR_INTERFACE_VERSION,
             "environment_state_schema_version": "state-v2",
-            "actor_configuration": {"activation": "tanh"},
+            "actor_configuration": {"activation": "tanh", "trade_only": False, "trade_threshold": .2},
         },
         "runner_state": {
             "0": {
@@ -193,10 +195,18 @@ def test_checkpoint_evaluation_reconstructs_the_saved_actor_activation(tmp_path)
         },
     }))
 
+    # Compare actor reconstruction using the same restored array representation.
+    # FrozenDict/JAX versus restored dict/NumPy inputs can compile with a
+    # one-ULP action difference, unrelated to the saved actor configuration.
+    restored = serialization.msgpack_restore(checkpoint.read_bytes())
+    restored_parameters = {
+        agent: restored["runner_state"]["0"][agent]["params"]
+        for agent in (PLANT, FUNGUS)
+    }
     expected = evaluate_policy_parameters(
-        environment, parameters, episodes=1, seed=8, actor=actor,
+        environment, restored_parameters, episodes=1, seed=8, actor=actor, protocol=protocol,
     )
-    actual = evaluate_checkpoint(checkpoint, environment, episodes=1, seed=8)
+    actual = evaluate_checkpoint(checkpoint, environment, episodes=1, seed=8, protocol=protocol)
 
     assert actual == expected
 
@@ -204,10 +214,22 @@ def test_checkpoint_evaluation_reconstructs_the_saved_actor_activation(tmp_path)
 def test_checkpoint_evaluation_reconstructs_the_saved_trade_only_actor():
     """Scalar trade checkpoints must not be evaluated as full allocation actors."""
     actor = checkpoint_evaluation_module._actor_from_checkpoint_metadata({
-        "actor_configuration": {"activation": "tanh", "trade_only": True},
+        "actor_configuration": {"activation": "tanh", "trade_only": True, "trade_threshold": .01},
     })
 
     assert actor.trade_only is True
+
+
+@pytest.mark.parametrize("configuration", [
+    None,
+    {"activation": "tanh", "trade_only": False},
+    {"activation": "tanh", "trade_only": False, "trade_threshold": -.01},
+])
+def test_current_checkpoint_actor_requires_explicit_valid_threshold(configuration):
+    with pytest.raises(ValueError):
+        checkpoint_evaluation_module.actor_from_checkpoint_metadata({
+            "actor_configuration": configuration,
+        })
 
 
 def test_checkpoint_summary_artifact_includes_final_biomass_for_post_analysis(tmp_path):

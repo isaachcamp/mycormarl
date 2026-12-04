@@ -43,7 +43,7 @@ def test_zero_latents_map_to_total_biology_split_into_growth_and_reproduction():
     )
 
     assert action.dtype == jnp.float32
-    assert jnp.allclose(action, jnp.array([.6931471806, .3465735903, .3465735903]))
+    assert jnp.allclose(action, jnp.array([.6831471806, .3465735903, .3465735903]))
 
 
 def test_transformed_rate_actions_reach_the_environment_unchanged():
@@ -78,7 +78,7 @@ def test_actor_initialises_two_gaussian_heads_and_a_local_critic():
     assert policy.biological_rate_loc.shape == (3, 2)
     assert policy.biological_rate_log_std.shape == (3, 2)
     assert values.shape == (3,)
-    assert jnp.allclose(jax.nn.softplus(policy.trade_loc), 0.1)
+    assert jnp.allclose(jax.nn.softplus(policy.trade_loc) - actor_critic.trade_threshold, 0.1)
     assert jnp.allclose(policy.biological_rate_loc, 0.0)
     assert jnp.allclose(policy.trade_log_std, 0.0)
     assert jnp.allclose(policy.biological_rate_log_std, 0.0)
@@ -91,7 +91,7 @@ def test_actor_trade_head_can_be_preconditioned_at_requested_per_day_rate():
         actor_critic = ActorCritic(initial_trade=initial_trade)
         parameters = actor_critic.init(jax.random.PRNGKey(11), observations)
         policy, _ = actor_critic.apply(parameters, observations)
-        assert jnp.allclose(jax.nn.softplus(policy.trade_loc), initial_trade)
+        assert jnp.allclose(jax.nn.softplus(policy.trade_loc) - actor_critic.trade_threshold, initial_trade)
 
 
 def test_standard_normal_log_probability_matches_known_density():
@@ -325,6 +325,10 @@ def test_per_agent_critic_normalization_stays_finite_for_widely_scaled_rewards()
             UPDATE_EPOCHS=1,
             LR=0.0,
             DISCOUNT_HALF_LIFE_DAYS=30.0,
+            # Keep this normalization fixture's scale gap independent of the
+            # production initialization; stronger exchange mixes these pools.
+            PLANT_INITIAL_TRADE=.05,
+            FUNGUS_INITIAL_TRADE=.75,
         ),
     ))(jax.random.PRNGKey(21))
 

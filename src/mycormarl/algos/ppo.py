@@ -15,6 +15,11 @@ from mycormarl.environments.base_mycor import FUNGUS, PLANT
 from mycormarl.random_streams import RandomStreamContract
 from mycormarl.trade_only import fixed_allocation_rate_action
 from mycormarl.transition import Transition
+from mycormarl.policy_actions import (
+    ACTOR_CONTRACT_VERSION, DEFAULT_TRADE_THRESHOLD, INITIAL_TRADE_RATES,
+    initial_trade_location, trade_initialization_metadata, trade_latent_to_rate,
+    validate_actor_configuration,
+)
 
 
 def _require_numerical_qualification(allocation_ok, guard_contact):
@@ -23,6 +28,11 @@ def _require_numerical_qualification(allocation_ok, guard_contact):
         raise ValueError('allocation integration failed: exhausted budget or non-finite result')
     if bool(guard_contact):
         raise ValueError('plant numerical biomass guard contacted')
+
+
+def _require_policy_contract(matches):
+    if not bool(matches):
+        raise ValueError("incompatible trade policy contract in resumed state")
 
 
 class PolicyParameters(NamedTuple):
@@ -201,13 +211,15 @@ def normal_log_probability(
 def latent_to_rate_action(
     trade_latent: jax.Array,
     biological_rate_latent: jax.Array,
+    *,
+    trade_threshold: float = DEFAULT_TRADE_THRESHOLD,
 ) -> jax.Array:
     """Map trade, total-biology and reproductive-share latents to rates."""
     trade_latent = jnp.asarray(trade_latent, dtype=jnp.float32)
     biological_rate_latent = jnp.asarray(biological_rate_latent, dtype=jnp.float32)
     if biological_rate_latent.shape[-1:] != (2,):
         raise ValueError("expected two biological latents: total intensity and reproductive share")
-    trade_rate = jax.nn.softplus(trade_latent)[..., None]
+    trade_rate = trade_latent_to_rate(trade_latent, trade_threshold)[..., None]
     intensity = jax.nn.softplus(biological_rate_latent[..., 0])
     reproduction_share = jax.nn.sigmoid(biological_rate_latent[..., 1])
     biological_rates = jnp.stack((intensity*(1-reproduction_share),
@@ -235,13 +247,36 @@ class PPOConfig:
     CLIP_EPS: float = 0.2
     ACTIVATION: str = "tanh"
     LR: float = 2.5e-4
-    PLANT_INITIAL_TRADE: float = 0.05
-    FUNGUS_INITIAL_TRADE: float = 0.75
+    PLANT_INITIAL_TRADE: float = INITIAL_TRADE_RATES[PLANT]
+    FUNGUS_INITIAL_TRADE: float = INITIAL_TRADE_RATES[FUNGUS]
     # Scale the critic loss only; the network always predicts raw returns.
     NORMALIZE_CRITIC_TARGETS: bool = True
     FINITE_HORIZON_RETURNS: bool = False
     TRADE_ONLY: bool = False
     CRITIC_MODE: str = "local"
+    TRADE_THRESHOLD: float = DEFAULT_TRADE_THRESHOLD
+
+    def __post_init__(self):
+        validate_actor_configuration(self.actor_configuration())
+        for rate in (self.PLANT_INITIAL_TRADE, self.FUNGUS_INITIAL_TRADE):
+            initial_trade_location(rate, self.TRADE_THRESHOLD)
+
+    def actor_configuration(self) -> dict:
+        return dict(activation=self.ACTIVATION, trade_only=self.TRADE_ONLY,
+                    trade_threshold=self.TRADE_THRESHOLD)
+
+    def policy_contract(self, agent) -> dict:
+        """Serialized numerical contract checked before continuing a runner."""
+        rate = self.PLANT_INITIAL_TRADE if agent == PLANT else self.FUNGUS_INITIAL_TRADE
+        return {key: jnp.asarray(value) for key, value in dict(
+            version=ACTOR_CONTRACT_VERSION, trade_threshold=self.TRADE_THRESHOLD,
+            initial_trade_rate=rate, trade_only=self.TRADE_ONLY,
+            activation=0 if self.ACTIVATION == "relu" else 1,
+        ).items()}
+
+    def trade_initialization(self) -> dict:
+        """Physical initial rates and the fixed historical default declaration."""
+        return trade_initialization_metadata(self.PLANT_INITIAL_TRADE, self.FUNGUS_INITIAL_TRADE)
 
 
 @struct.dataclass
@@ -257,6 +292,7 @@ class IPPOTrainState(TrainState):
     """Independent PPO optimizer state plus its critic return scale."""
 
     critic_normalizer: CriticNormalizer
+    policy_contract: dict
 
 
 def initial_critic_normalizer() -> CriticNormalizer:
@@ -336,6 +372,7 @@ class ActorCritic(nn.Module):
     activation: str = "relu"
     initial_trade: float = 0.1
     trade_only: bool = False
+    trade_threshold: float = DEFAULT_TRADE_THRESHOLD
     critic_time_residual: bool = False
 
     @nn.compact
@@ -343,6 +380,7 @@ class ActorCritic(nn.Module):
         self, obs: jax.Array, critic_obs: jax.Array | None = None, *, actor_only: bool = False,
     ) -> tuple[PolicyParameters, jax.Array | None]:
         """Return latent policy parameters and a value in raw return units."""
+        location = initial_trade_location(self.initial_trade, self.trade_threshold)
         activation = getattr(jax.nn, self.activation, jax.nn.relu)
 
         policy_features = nn.Dense(64, name="policy_encoder_0")(obs)
@@ -352,7 +390,7 @@ class ActorCritic(nn.Module):
         trade_loc = nn.Dense(
             1,
             kernel_init=constant(0.0),
-            bias_init=constant(jnp.log(jnp.expm1(self.initial_trade))),
+            bias_init=constant(location),
             name="trade_head",
         )(policy_features)[..., 0]
         if self.trade_only:
@@ -524,15 +562,17 @@ def initialize_runner_state(
     policies = {
         PLANT: ActorCritic(
             activation=config.ACTIVATION,
-            initial_trade=getattr(config, "PLANT_INITIAL_TRADE", 0.05),
+            initial_trade=config.PLANT_INITIAL_TRADE,
             trade_only=config.TRADE_ONLY,
             critic_time_residual=config.CRITIC_MODE == "clock_residual",
+            trade_threshold=config.TRADE_THRESHOLD,
         ),
         FUNGUS: ActorCritic(
             activation=config.ACTIVATION,
-            initial_trade=getattr(config, "FUNGUS_INITIAL_TRADE", 0.75),
+            initial_trade=config.FUNGUS_INITIAL_TRADE,
             trade_only=config.TRADE_ONLY,
             critic_time_residual=config.CRITIC_MODE == "clock_residual",
+            trade_threshold=config.TRADE_THRESHOLD,
         ),
     }
     train_state = {
@@ -541,12 +581,14 @@ def initialize_runner_state(
             params=policies[PLANT].init(plant_rng, init_x, init_critic_obs),
             tx=optax.adam(learning_rate=linear_schedule),
             critic_normalizer=initial_critic_normalizer(),
+            policy_contract=config.policy_contract(PLANT),
         ),
         FUNGUS: IPPOTrainState.create(
             apply_fn=policies[FUNGUS].apply,
             params=policies[FUNGUS].init(fungus_rng, init_x, init_critic_obs),
             tx=optax.adam(learning_rate=linear_schedule),
             critic_normalizer=initial_critic_normalizer(),
+            policy_contract=config.policy_contract(FUNGUS),
         ),
     }
     return train_state, env_state, obs, (action_rng, environment_rng, minibatch_rng)
@@ -696,15 +738,17 @@ def make_train(
         # same optimizer, environment, and named-RNG state.
         plant_policy = ActorCritic(
             activation=config.ACTIVATION,
-            initial_trade=getattr(config, "PLANT_INITIAL_TRADE", 0.05),
+            initial_trade=config.PLANT_INITIAL_TRADE,
             trade_only=config.TRADE_ONLY,
             critic_time_residual=config.CRITIC_MODE == "clock_residual",
+            trade_threshold=config.TRADE_THRESHOLD,
         )
         fungus_policy = ActorCritic(
             activation=config.ACTIVATION,
-            initial_trade=getattr(config, "FUNGUS_INITIAL_TRADE", 0.75),
+            initial_trade=config.FUNGUS_INITIAL_TRADE,
             trade_only=config.TRADE_ONLY,
             critic_time_residual=config.CRITIC_MODE == "clock_residual",
+            trade_threshold=config.TRADE_THRESHOLD,
         )
 
         if not resume_mode:
@@ -716,6 +760,13 @@ def make_train(
             if resumed_runner_state is None:
                 raise ValueError("resumed trainer requires runner state")
             train_state, env_state, obs, runner_rngs = resumed_runner_state
+            for agent in (PLANT, FUNGUS):
+                expected = config.policy_contract(agent)
+                actual = train_state[agent].policy_contract
+                if set(actual) != set(expected):
+                    raise ValueError("incompatible trade policy contract in resumed state")
+                matches = jnp.all(jnp.stack([actual[k] == expected[k] for k in expected]))
+                jax.debug.callback(_require_policy_contract, matches)
             action_rng, environment_rng, minibatch_rng = runner_rngs
 
         episode_state = resumed_episode_state
@@ -786,9 +837,9 @@ def make_train(
                     operand=None,
                 )
                 plant_rate_action = (
-                    fixed_allocation_rate_action(jax.nn.softplus(plant_latent_trade))
+                    fixed_allocation_rate_action(trade_latent_to_rate(plant_latent_trade, config.TRADE_THRESHOLD))
                     if config.TRADE_ONLY else latent_to_rate_action(
-                        plant_latent_trade, plant_latent_biological_rate
+                        plant_latent_trade, plant_latent_biological_rate, trade_threshold=config.TRADE_THRESHOLD
                     )
                 )
 
@@ -822,9 +873,9 @@ def make_train(
                     operand=None,
                 )
                 fungus_rate_action = (
-                    fixed_allocation_rate_action(jax.nn.softplus(fungus_latent_trade))
+                    fixed_allocation_rate_action(trade_latent_to_rate(fungus_latent_trade, config.TRADE_THRESHOLD))
                     if config.TRADE_ONLY else latent_to_rate_action(
-                        fungus_latent_trade, fungus_latent_biological_rate
+                        fungus_latent_trade, fungus_latent_biological_rate, trade_threshold=config.TRADE_THRESHOLD
                     )
                 )
 

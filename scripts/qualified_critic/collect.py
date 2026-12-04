@@ -50,7 +50,7 @@ def collect(out, artifact, settings, progress, reference_origin):
             raise ValueError("Study protocol, source, device, or early policy changed")
     else:
         _atomic_write(manifest,(json.dumps(protocol,indent=2)+'\n').encode())
-    actor=ActorCritic(activation=cfg.ACTIVATION)
+    actor=ActorCritic(**cfg.actor_configuration())
     start=perf_counter()
     # Preserve the production baseline's five-input actors even though the recorded inputs include outgoing trade.
     baseline=BaseMycorMarl(env.config.replace(observe_outgoing_trade=False),env.species)
