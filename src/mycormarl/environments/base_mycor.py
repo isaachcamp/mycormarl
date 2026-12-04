@@ -212,6 +212,28 @@ class BaseMycorMarl(AutoResetMixin, MultiAgentEnv):
                 )
         return observations
 
+    def episode_fraction(self, state: State) -> chex.Array:
+        """Fraction of the numerical episode horizon already elapsed."""
+        return jnp.clip(state.step / self.max_episode_steps, 0.0, 1.0)
+
+    def get_global_obs(self, state: State, observations: Dict[str, chex.Array]) -> chex.Array:
+        """Return time remaining, both local observations, and organism state."""
+        remaining = 1.0 - self.episode_fraction(state)
+        operational = jnp.concatenate((
+            self.plant_active & ~state.plant_dead,
+            self.fungus_active & ~state.fungus_dead,
+        ))
+        stocks = jnp.concatenate((
+            state.plant_biomass, state.plant_c_pool, state.plant_p_pool,
+            state.fungus_biomass, state.fungus_c_pool, state.fungus_p_pool,
+        ))
+        return jnp.concatenate((
+            jnp.reshape(remaining, (1,)),
+            observations[PLANT], observations[FUNGUS],
+            operational.astype(jnp.float32),
+            jnp.log1p(stocks),
+        )).astype(jnp.float32)
+
     def _initial_state(self) -> State:
         """Build biological pools, P state, and biomass-derived geometry.
 

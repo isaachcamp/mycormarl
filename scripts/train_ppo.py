@@ -7,7 +7,7 @@ from dataclasses import asdict
 import json
 from pathlib import Path
 
-from mycormarl.algos.ppo import PPOConfig, make_train
+from mycormarl.algos.ppo import CRITIC_MODES, PPOConfig, make_train
 from mycormarl.training import run_training
 from mycormarl.environments.base_mycor import BaseMycorMarl
 from mycormarl.fungus.traits import FungusTraits
@@ -32,6 +32,8 @@ def main() -> None:
     parser.add_argument('--clip-eps', type=float, default=.2)
     parser.add_argument('--gae-lambda', type=float, default=.95)
     parser.add_argument('--vf-coef', type=float, default=.5)
+    parser.add_argument('--critic-mode', choices=CRITIC_MODES, default='local',
+                        help='Critic inputs and value architecture. Actors always use local inputs.')
     parser.add_argument('--dry-run', action='store_true', help='Validate and print configuration without training.')
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument(
@@ -86,6 +88,7 @@ def main() -> None:
         FUNGUS_INITIAL_TRADE=args.fungus_initial_trade_rate,
         TRADE_THRESHOLD=args.trade_threshold,
         TRADE_ONLY=args.trade_only,
+        CRITIC_MODE=args.critic_mode,
     )
     if any(value < 1 for value in (args.num_envs, args.num_steps, args.episode_steps,
                                    args.update_epochs, args.num_minibatches)):

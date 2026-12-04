@@ -227,6 +227,9 @@ def latent_to_rate_action(
     return jnp.concatenate((trade_rate, biological_rates), axis=-1)
 
 
+CRITIC_MODES = ("local", "compact", "clock_residual")
+
+
 @dataclass(frozen=True)
 class PPOConfig:
     """Typed configuration for the two-policy PPO training loop."""
@@ -250,6 +253,7 @@ class PPOConfig:
     NORMALIZE_CRITIC_TARGETS: bool = True
     FINITE_HORIZON_RETURNS: bool = False
     TRADE_ONLY: bool = False
+    CRITIC_MODE: str = "local"
     TRADE_THRESHOLD: float = DEFAULT_TRADE_THRESHOLD
 
     def __post_init__(self):
@@ -369,9 +373,12 @@ class ActorCritic(nn.Module):
     initial_trade: float = 0.1
     trade_only: bool = False
     trade_threshold: float = DEFAULT_TRADE_THRESHOLD
+    critic_time_residual: bool = False
 
     @nn.compact
-    def __call__(self, obs: jnp.ndarray) -> Tuple[PolicyParameters, jnp.ndarray]:
+    def __call__(
+        self, obs: jax.Array, critic_obs: jax.Array | None = None, *, actor_only: bool = False,
+    ) -> tuple[PolicyParameters, jax.Array | None]:
         """Return latent policy parameters and a value in raw return units."""
         location = initial_trade_location(self.initial_trade, self.trade_threshold)
         activation = getattr(jax.nn, self.activation, jax.nn.relu)
@@ -410,11 +417,19 @@ class ActorCritic(nn.Module):
             ),
         )
 
-        critic = nn.Dense(64, name="critic_0")(obs)
+        if actor_only:
+            return policy, None
+
+        critic_inputs = obs if critic_obs is None else critic_obs
+        critic = nn.Dense(64, name="critic_0")(critic_inputs)
         critic = activation(critic)
         critic = nn.Dense(64, name="critic_1")(critic)
         critic = activation(critic)
         critic = nn.Dense(1, name="critic_value")(critic)
+
+        if self.critic_time_residual:
+            clock = activation(nn.Dense(16, name="critic_clock_0")(critic_inputs[..., :1]))
+            critic = nn.Dense(1, name="critic_clock_value")(clock) + critic
 
         return policy, jnp.squeeze(critic, axis=-1)
 
@@ -439,6 +454,9 @@ class Trajectory(NamedTuple):
     bootstrap_valid: jnp.ndarray
     gae_trace_continues: jnp.ndarray
     bootstrap_observation: jnp.ndarray
+    critic_obs: jnp.ndarray | None = None
+    bootstrap_critic_obs: jnp.ndarray | None = None
+    episode_quarter: jnp.ndarray | None = None
 
 
 class PPOUpdateMetrics(NamedTuple):
@@ -470,6 +488,7 @@ class PPOUpdateMetrics(NamedTuple):
     raw_critic_mean: jnp.ndarray
     normalized_critic_mean: jnp.ndarray
     critic_target_scale: jnp.ndarray
+    critic_by_age: dict[str, jax.Array]
 
 
 def batchify(
@@ -528,40 +547,46 @@ def initialize_runner_state(
     def linear_schedule(count):
         return config.LR * jnp.maximum(0.0, 1.0 - count / total_optimizer_steps)
 
+    environment_rng, reset_key = jax.random.split(environment_rng)
+    reset_rng = jax.random.split(reset_key, config.NUM_ENVS)
+    obs, env_state = jax.vmap(env.reset, in_axes=(0,))(reset_rng)
     init_x = jnp.zeros((1, env.observation_spaces[PLANT].shape[0]))
+    init_critic_obs = (
+        None if config.CRITIC_MODE == "local"
+        else jax.vmap(env.get_global_obs)(env_state, obs)[:1]
+    )
     policies = {
         PLANT: ActorCritic(
             activation=config.ACTIVATION,
             initial_trade=config.PLANT_INITIAL_TRADE,
             trade_only=config.TRADE_ONLY,
             trade_threshold=config.TRADE_THRESHOLD,
+            critic_time_residual=config.CRITIC_MODE == "clock_residual",
         ),
         FUNGUS: ActorCritic(
             activation=config.ACTIVATION,
             initial_trade=config.FUNGUS_INITIAL_TRADE,
             trade_only=config.TRADE_ONLY,
             trade_threshold=config.TRADE_THRESHOLD,
+            critic_time_residual=config.CRITIC_MODE == "clock_residual",
         ),
     }
     train_state = {
         PLANT: IPPOTrainState.create(
             apply_fn=policies[PLANT].apply,
-            params=policies[PLANT].init(plant_rng, init_x),
+            params=policies[PLANT].init(plant_rng, init_x, init_critic_obs),
             tx=optax.adam(learning_rate=linear_schedule),
             critic_normalizer=initial_critic_normalizer(),
             policy_contract=config.policy_contract(PLANT),
         ),
         FUNGUS: IPPOTrainState.create(
             apply_fn=policies[FUNGUS].apply,
-            params=policies[FUNGUS].init(fungus_rng, init_x),
+            params=policies[FUNGUS].init(fungus_rng, init_x, init_critic_obs),
             tx=optax.adam(learning_rate=linear_schedule),
             critic_normalizer=initial_critic_normalizer(),
             policy_contract=config.policy_contract(FUNGUS),
         ),
     }
-    environment_rng, reset_key = jax.random.split(environment_rng)
-    reset_rng = jax.random.split(reset_key, config.NUM_ENVS)
-    obs, env_state = jax.vmap(env.reset, in_axes=(0,))(reset_rng)
     return train_state, env_state, obs, (action_rng, environment_rng, minibatch_rng)
 
 
@@ -617,6 +642,15 @@ def make_train(
     preserve episode summaries spanning rollouts. The runner-state ABI stays
     unchanged for existing callers.
     """
+
+    if config.CRITIC_MODE not in CRITIC_MODES:
+        raise ValueError(f"CRITIC_MODE must be one of {CRITIC_MODES}")
+    global_critic = config.CRITIC_MODE != "local"
+
+    def step_with_global_obs(key, state, actions):
+        return env.step(key, state, actions, include_global_observation=True)
+
+    batch_step = jax.vmap(step_with_global_obs if global_critic else env.step)
 
     gamma = discount_from_half_life(
         getattr(env, "decision_interval_days", env.config.dt),
@@ -696,12 +730,14 @@ def make_train(
             initial_trade=config.PLANT_INITIAL_TRADE,
             trade_only=config.TRADE_ONLY,
             trade_threshold=config.TRADE_THRESHOLD,
+            critic_time_residual=config.CRITIC_MODE == "clock_residual",
         )
         fungus_policy = ActorCritic(
             activation=config.ACTIVATION,
             initial_trade=config.FUNGUS_INITIAL_TRADE,
             trade_only=config.TRADE_ONLY,
             trade_threshold=config.TRADE_THRESHOLD,
+            critic_time_residual=config.CRITIC_MODE == "clock_residual",
         )
 
         if not resume_mode:
@@ -754,10 +790,14 @@ def make_train(
                     last_obs, env.agents, config.NUM_ENVS, config.NUM_ACTORS
                 )
                 plant_obs_batch, fungus_obs_batch = obs_batch[0], obs_batch[1]
+                critic_obs = (
+                    jax.vmap(env.get_global_obs)(env_state, last_obs) if global_critic else None
+                )
+                episode_quarter = jnp.minimum((4 * env.episode_fraction(env_state)).astype(jnp.int32), 3)
 
                 # Keep each factor's sampling and likelihood explicit in the rollout.
                 plant_policy_parameters, plant_value = plant_policy.apply(
-                    train_state[PLANT].params, plant_obs_batch
+                    train_state[PLANT].params, plant_obs_batch, critic_obs
                 )
                 plant_latent_trade = plant_policy_parameters.trade_loc + jnp.exp(
                     plant_policy_parameters.trade_log_std
@@ -793,7 +833,7 @@ def make_train(
                 )
 
                 fungus_policy_parameters, fungus_value = fungus_policy.apply(
-                    train_state[FUNGUS].params, fungus_obs_batch
+                    train_state[FUNGUS].params, fungus_obs_batch, critic_obs
                 )
                 fungus_latent_trade = fungus_policy_parameters.trade_loc + jnp.exp(
                     fungus_policy_parameters.trade_log_std
@@ -837,7 +877,7 @@ def make_train(
                 environment_rng, _rng = jax.random.split(environment_rng)
                 rng_step = jax.random.split(_rng, config.NUM_ENVS)
                 with jax.named_scope("environment_step"):
-                    obs, env_state, reward, _, info = jax.vmap(env.step, in_axes=(0,0,0))(
+                    obs, env_state, reward, _, info = batch_step(
                         rng_step, env_state, env_act
                     )
                 plant_fields = transition_to_ppo_fields(
@@ -871,6 +911,9 @@ def make_train(
                     bootstrap_valid=plant_fields.bootstrap_valid,
                     gae_trace_continues=plant_fields.gae_trace_continues,
                     bootstrap_observation=plant_fields.bootstrap_observation,
+                    critic_obs=critic_obs,
+                    bootstrap_critic_obs=info.get("final_global_observation"),
+                    episode_quarter=episode_quarter,
                 )
                 fungus_trajectory = Trajectory(
                     latent_trade_action=fungus_latent_trade,
@@ -893,6 +936,9 @@ def make_train(
                     bootstrap_valid=fungus_fields.bootstrap_valid,
                     gae_trace_continues=fungus_fields.gae_trace_continues,
                     bootstrap_observation=fungus_fields.bootstrap_observation,
+                    critic_obs=critic_obs,
+                    bootstrap_critic_obs=info.get("final_global_observation"),
+                    episode_quarter=episode_quarter,
                 )
 
                 runner_state = (
@@ -926,10 +972,12 @@ def make_train(
 
             train_state, env_state, last_obs, rngs = runner_state
             _, plant_bootstrap_values = plant_policy.apply(
-                train_state[PLANT].params, plant_traj.bootstrap_observation
+                train_state[PLANT].params, plant_traj.bootstrap_observation,
+                plant_traj.bootstrap_critic_obs,
             )
             _, fungus_bootstrap_values = fungus_policy.apply(
-                train_state[FUNGUS].params, fungus_traj.bootstrap_observation
+                train_state[FUNGUS].params, fungus_traj.bootstrap_observation,
+                fungus_traj.bootstrap_critic_obs,
             )
             plant_advantages, plant_targets = calculate_gae(
                 rewards=plant_traj.reward,
@@ -983,7 +1031,7 @@ def make_train(
                         """
                         # RERUN NETWORK
                         policy_parameters, value = agent_train_state.apply_fn(
-                            params, traj_batch.obs
+                            params, traj_batch.obs, traj_batch.critic_obs
                         )
                         trade_log_probability = normal_log_probability(
                             traj_batch.latent_trade_action,
@@ -1165,7 +1213,20 @@ def make_train(
                 )
                 trade_count = jnp.sum(trajectory.trade_actor_valid)
                 normalizer = state.critic_normalizer
+
+                def by_age(quarter):
+                    valid = trajectory.critic_valid & (trajectory.episode_quarter == quarter)
+                    error = trajectory.value - targets
+                    target_mean = masked_mean(targets, valid)
+                    return dict(
+                        count=jnp.sum(valid),
+                        rmse=jnp.sqrt(masked_mean(jnp.square(error), valid)),
+                        bias=masked_mean(error, valid),
+                        target_variance=masked_mean(jnp.square(targets - target_mean), valid),
+                    )
+
                 return PPOUpdateMetrics(
+                    critic_by_age=jax.vmap(by_age)(jnp.arange(4)),
                     total_loss=total_loss,
                     value_loss=value_loss,
                     actor_loss=actor_loss,
