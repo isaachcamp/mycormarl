@@ -33,6 +33,7 @@ def paired_ppo(root, fit, progress):
         print("No critic met the frozen-policy gate", flush=True)
         return "no_candidate_passed"
     candidate=min(gate,key=lambda mode: np.mean(gate[mode]["rmse_changes"]))
+    baseline = fit["baseline"]
     env=BaseMycorMarl(EnvConfig(**protocol["environment"]),
                      SpeciesParams(plant=PlantTraits(),fungus=FungusTraits()))
     settings = protocol["settings"]
@@ -45,7 +46,7 @@ def paired_ppo(root, fit, progress):
         RUN_TIMESTEPS=rollout * chunk_updates, FINITE_HORIZON_RETURNS=True,
     )
     base_report = dict(
-        status="running", candidate=candidate, protocol=protocol, ppo=asdict(cfg),
+        status="running", baseline=baseline, candidate=candidate, protocol=protocol, ppo=asdict(cfg),
         initialization="zero_value_readouts", seeds=settings["ppo_seeds"],
         evaluation_seed=settings["ppo_evaluation_seed"], gate_results=fit["gate_results"], cases={},
     )
@@ -68,7 +69,7 @@ def paired_ppo(root, fit, progress):
         return (patched,state,obs,keys)
 
     for index,seed in enumerate(report["seeds"]):
-        modes=("local",candidate) if index%2==0 else (candidate,"local")
+        modes=(baseline,candidate) if index%2==0 else (candidate,baseline)
         for mode in modes:
             case=report["cases"].setdefault(str(seed),{}).setdefault(mode,dict(status="training"))
             if case["status"] in {"passed_numerical_checks","training_rejected","evaluation_rejected"}:
@@ -131,10 +132,10 @@ def paired_ppo(root, fit, progress):
             save(report)
     pairs = {}
     for seed, arms in report["cases"].items():
-        if all(arms[mode]["status"] == "passed_numerical_checks" for mode in ("local", candidate)):
-            local = arms["local"]["evaluation"]["fitness"]
+        if all(arms[mode]["status"] == "passed_numerical_checks" for mode in (baseline, candidate)):
+            control = arms[baseline]["evaluation"]["fitness"]
             selected = arms[candidate]["evaluation"]["fitness"]
-            pairs[seed] = {agent: selected[agent] - local[agent] for agent in env.agents}
+            pairs[seed] = {agent: selected[agent] - control[agent] for agent in env.agents}
     report["paired_fitness_differences"] = pairs
     if len(pairs) == len(report["seeds"]):
         report["mean_paired_fitness_difference"] = {

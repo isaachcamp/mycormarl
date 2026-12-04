@@ -13,7 +13,7 @@
 
 set -euo pipefail
 if [[ $# -lt 1 ]]; then
-    printf 'Usage: sbatch %s OUTPUT_ROOT [--early-policy ARTIFACT] [--protocol JSON]\n' "$0" >&2
+    printf 'Usage: sbatch %s OUTPUT_ROOT [--early-policy ARTIFACT] [--protocol JSON] [--compare-soil]\n' "$0" >&2
     exit 2
 fi
 output_root="$1"

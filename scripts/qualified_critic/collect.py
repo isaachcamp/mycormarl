@@ -28,6 +28,7 @@ def collect(out, artifact, settings, progress, reference_origin):
         SpeciesParams(plant=PlantTraits(), fungus=FungusTraits()),
     )
     agents=env.agents
+    include_soil = settings.get("compare_soil", False)
     cfg=PPOConfig(NUM_ENVS=1,NUM_STEPS=2,TOTAL_TIMESTEPS=2,NUM_MINIBATCHES=1,FINITE_HORIZON_RETURNS=True)
     fit_ids=settings["fit_episode_seeds"]
     test_ids=settings["holdout_episode_seeds"]
@@ -75,14 +76,14 @@ def collect(out, artifact, settings, progress, reference_origin):
                 key0,step_key=jax.random.split(key)
                 actions,key1=policy_actions(actor,params,{a:obs[a][:5] for a in agents},"sampled-policy",key0)
                 following,candidate,reward,_,info=env.step_env(step_key,state,actions)
-                row=(jnp.stack([obs[a] for a in agents]),env.get_global_obs(state,obs),
+                row=(jnp.stack([obs[a] for a in agents]),env.get_global_obs(state, obs, include_soil=include_soil),
                      jnp.stack([reward[a] for a in agents]),
                      jnp.stack([info['transitions'][a].operational_at_start for a in agents]),
                      jnp.stack([info[a]['allocation_converged'].all() for a in agents]),
                      info['plant']['biomass_guard_contact'].any())
                 return (key1,following,candidate),row
             def padded(_):
-                row=(jnp.stack([obs[a] for a in agents]),env.get_global_obs(state,obs),
+                row=(jnp.stack([obs[a] for a in agents]),env.get_global_obs(state, obs, include_soil=include_soil),
                      jnp.zeros(2,jnp.float32),jnp.zeros(2,bool),jnp.ones(2,bool),jnp.asarray(False))
                 return carry,row
             return jax.lax.cond(state.terminal,padded,advance,None)

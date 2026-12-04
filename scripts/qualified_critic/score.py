@@ -5,6 +5,7 @@ import jax.numpy as jnp
 import numpy as np
 import optax
 from mycormarl.algos.ppo import ActorCritic
+from mycormarl.soil.observations import SoilObservationGrid
 from mycormarl.training import _atomic_write
 
 
@@ -16,12 +17,14 @@ def score(root, progress):
         prior = json.loads(report_path.read_text())
         if prior.get("status") == "complete" and prior["protocol"] == protocol:
             return prior
-    modes=('local','compact','clock_residual')
+    compare_soil = protocol["settings"].get("compare_soil", False)
+    modes = ("compact", "compact_soil") if compare_soil else ("local", "compact", "clock_residual")
+    baseline = modes[0]
     fit_seeds=protocol["settings"]["critic_fit_seeds"]
     updates=protocol["settings"]["critic_fit_updates"]
     batch=protocol["settings"]["critic_fit_minibatch_size"]
     agents=('plant','fungus')
-    report=dict(protocol=protocol,fit_seeds=fit_seeds,fit_updates=updates,
+    report=dict(protocol=protocol,baseline=baseline,fit_seeds=fit_seeds,fit_updates=updates,
                 fit_minibatch_size=batch,fit_lr=1e-3,
                 gate=dict(required_rmse_reduction=.10,maximum_rmse_regression=.05,
                           complete_both_frozen_policies=True),results={},episodes=[])
@@ -95,7 +98,12 @@ def score(root, progress):
             rows['time_only']=errors(np.broadcast_to(time_prediction,test.shape),test,test_mask)
             columns=(np.arange(xf.shape[-1])>=1+6*index)&(np.arange(xf.shape[-1])<7+6*index)
             for mode in modes:
-                chosen=columns if mode=='local' else np.ones(xf.shape[-1],bool)
+                if mode == "local":
+                    chosen = columns
+                elif compare_soil and mode == "compact":
+                    chosen = np.arange(xf.shape[-1]) < xf.shape[-1] - SoilObservationGrid.feature_count
+                else:
+                    chosen = np.ones(xf.shape[-1], bool)
                 x0=jnp.asarray(xf[mask]*chosen)
                 x1=jnp.asarray(xt.reshape((-1,xt.shape[-1]))*chosen)
                 y=jnp.asarray(fit[mask]/scale,dtype=jnp.float32)
@@ -111,7 +119,7 @@ def score(root, progress):
     if set(report['results'])=={'initial','early'}:
         passes={}
         for mode in modes[1:]:
-            changes=[r['agents'][agent][mode]['median_rmse']/r['agents'][agent]['local']['median_rmse']-1
+            changes=[r['agents'][agent][mode]['median_rmse']/r['agents'][agent][baseline]['median_rmse']-1
                      for r in report['results'].values() for agent in agents]
             passes[mode]=dict(rmse_changes=changes,
                               passes=min(changes)<=-.10 and max(changes)<=.05)
