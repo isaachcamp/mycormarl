@@ -13,12 +13,14 @@ import jax
 class AutoResetMixin:
     """Select reset observations/state only at the global episode boundary."""
 
-    @partial(jax.jit, static_argnums=(0,))
-    def step(self, key, state, actions):
+    @partial(jax.jit, static_argnums=(0,), static_argnames=("include_global_observation",))
+    def step(self, key, state, actions, *, include_global_observation=False):
         step_key, reset_key = jax.random.split(key)
         observations, next_state, rewards, dones, infos = self.step_env(
             step_key, state, actions
         )
+        if include_global_observation:
+            infos["final_global_observation"] = self.get_global_obs(next_state, observations)
         reset_observations, reset_state = self.reset(reset_key)
         select = lambda reset, current: jax.lax.select(dones["__all__"], reset, current)
         return (

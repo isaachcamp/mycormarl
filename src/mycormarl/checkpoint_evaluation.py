@@ -274,7 +274,7 @@ def _actions(
 ) -> tuple[dict[str, Any], jax.Array]:
     actions = {}
     for agent in (PLANT, FUNGUS):
-        policy, _ = actor.apply(parameters[agent], observations[agent])
+        policy, _ = actor.apply(parameters[agent], observations[agent], actor_only=True)
         if protocol == "latent-location":
             trade_latent = policy.trade_loc
             biological_rate_latent = policy.biological_rate_loc

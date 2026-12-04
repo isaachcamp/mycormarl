@@ -67,6 +67,12 @@ class PolicyIntervalMycorMarl(AutoResetMixin, MultiAgentEnv):
     def reset(self, key: chex.PRNGKey) -> Tuple[Dict[str, chex.Array], State]:
         return self.numerical_environment.reset(key)
 
+    def episode_fraction(self, state: State) -> chex.Array:
+        return self.numerical_environment.episode_fraction(state)
+
+    def get_global_obs(self, state: State, observations: Dict[str, chex.Array]) -> chex.Array:
+        return self.numerical_environment.get_global_obs(state, observations)
+
     def step_env(self, key: chex.PRNGKey, state: State, actions: Dict[str, chex.Array]):
         initial_state = state
         def numerical_substep(carry, _):
