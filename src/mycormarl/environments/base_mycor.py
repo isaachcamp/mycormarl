@@ -31,6 +31,7 @@ from mycormarl.soil import (
 )
 from mycormarl.plant import photosynthesise
 from mycormarl.observations import actor_observation, bounded_saturating_ratio
+from mycormarl.soil.observations import SoilObservationGrid
 from mycormarl.state import State
 from mycormarl.transition import Transition
 
@@ -78,6 +79,7 @@ class BaseMycorMarl(AutoResetMixin, MultiAgentEnv):
         self.cell_volumes = axisymmetric_cylindrical_cell_volumes(
             self.r_edges, self.z_edges
         )
+        self.soil_observation_grid = SoilObservationGrid(self.r_edges, self.z_edges)
         self.radial_face_areas = axisymmetric_radial_face_areas(
             self.r_edges, self.z_edges
         )
@@ -216,7 +218,9 @@ class BaseMycorMarl(AutoResetMixin, MultiAgentEnv):
         """Fraction of the numerical episode horizon already elapsed."""
         return jnp.clip(state.step / self.max_episode_steps, 0.0, 1.0)
 
-    def get_global_obs(self, state: State, observations: Dict[str, chex.Array]) -> chex.Array:
+    def get_global_obs(
+        self, state: State, observations: Dict[str, chex.Array], *, include_soil=False,
+    ) -> chex.Array:
         """Return time remaining, both local observations, and organism state."""
         remaining = 1.0 - self.episode_fraction(state)
         operational = jnp.concatenate((
@@ -227,12 +231,18 @@ class BaseMycorMarl(AutoResetMixin, MultiAgentEnv):
             state.plant_biomass, state.plant_c_pool, state.plant_p_pool,
             state.fungus_biomass, state.fungus_c_pool, state.fungus_p_pool,
         ))
-        return jnp.concatenate((
+        compact = jnp.concatenate((
             jnp.reshape(remaining, (1,)),
             observations[PLANT], observations[FUNGUS],
             operational.astype(jnp.float32),
             jnp.log1p(stocks),
         )).astype(jnp.float32)
+        if include_soil:
+            spatial = self.soil_observation_grid.observation(
+                state, self.cell_volumes, self.config, self.species,
+            )
+            return jnp.concatenate((compact, spatial.ravel()))
+        return compact
 
     def _initial_state(self) -> State:
         """Build biological pools, P state, and biomass-derived geometry.
