@@ -83,10 +83,14 @@ def main():
     )
     parser.add_argument("--early-policy", type=Path,
                         help="Reuse a versioned five-feature early policy instead of training one")
+    parser.add_argument("--compare-soil", action="store_true",
+                        help="Compare compact plus spatial soil observations against compact")
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
-    run(json.loads(args.protocol.read_text()), args.output,
-        early_policy=args.early_policy, resume=args.resume)
+    settings = json.loads(args.protocol.read_text())
+    if args.compare_soil:
+        settings["compare_soil"] = True
+    run(settings, args.output, early_policy=args.early_policy, resume=args.resume)
 
 
 if __name__ == "__main__":

@@ -3,7 +3,11 @@ from pathlib import Path
 import subprocess
 import sys
 
-def test_qualified_study_records_and_reuses_whole_episodes(tmp_path):
+import pytest
+
+
+@pytest.mark.parametrize("compare_soil", [False, True])
+def test_qualified_study_records_and_reuses_whole_episodes(tmp_path, compare_soil):
     repo = Path(__file__).resolve().parents[1]
     protocol = json.loads(
         (repo / "docs/qualification/qualified-critic-study/protocol.json").read_text()
@@ -26,6 +30,8 @@ def test_qualified_study_records_and_reuses_whole_episodes(tmp_path):
     output = tmp_path / "study"
     command = [sys.executable, str(repo / "scripts/qualified_critic_study.py"),
                str(output), "--protocol", str(config)]
+    if compare_soil:
+        command.append("--compare-soil")
     subprocess.run(command, check=True)
     report = json.loads((output / "report.json").read_text())
     assert report["protocol"]["early_policy_origin"] == "trained_in_study"
@@ -35,7 +41,10 @@ def test_qualified_study_records_and_reuses_whole_episodes(tmp_path):
     for group in report["results"].values():
         assert group["fit_ids"] == [11] and group["test_ids"] == [12]
         for agent in group["agents"].values():
-            assert set(agent) == {"time_only", "local", "compact", "clock_residual"}
+            expected = {"time_only", "compact", "compact_soil"} if compare_soil else {
+                "time_only", "local", "compact", "clock_residual",
+            }
+            assert set(agent) == expected
             assert agent["compact"]["trials"][0]["pooled"]["count"] == 8
     assert json.loads((output / "status.json").read_text())["phase"] == "finished"
     episode = output / "initial-11.npz"
