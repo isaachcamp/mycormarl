@@ -322,9 +322,10 @@ def _compiled_summary_runner(
     runner = _SUMMARY_RUNNERS.get(cache_key)
     if runner is not None:
         return runner
-    def run(parameters: Mapping[str, Any], key: jax.Array):
+    def run(parameters: Mapping[str, Any], key: jax.Array, initial_condition):
         key, reset_key = jax.random.split(key)
-        observations, state = environment.reset(reset_key)
+        observations, state = (environment.reset(reset_key) if initial_condition is None
+                               else initial_condition)
 
         initial_endpoint = _compact_endpoint(state)
 
@@ -505,14 +506,23 @@ def evaluate_policy_summary(
     seed: int = 0,
     actor: ActorCritic | None = None,
     maximum_relative_p_balance_error: float = 1e-5,
+    initial_condition: tuple[Any, Any] | None = None,
 ) -> dict[str, Any]:
-    """Evaluate endpoints, survival and P accounts without a soil-state trace."""
+    """Evaluate endpoints, survival and P accounts without a soil-state trace.
+
+    ``initial_condition`` supplies an environment reset result (observations,
+    state), allowing explicit conditions to share a compiled rollout. The caller
+    must supply a condition compatible with the environment and actor. An explicit
+    condition requires ``episodes=1``; omit it for independently reset episodes.
+    """
     if not math.isfinite(maximum_relative_p_balance_error) or maximum_relative_p_balance_error <= 0:
         raise ValueError('maximum_relative_p_balance_error must be finite and positive')
     if protocol not in ("latent-location", "sampled-policy"):
         raise ValueError("protocol must be 'latent-location' or 'sampled-policy'")
     if isinstance(episodes, bool) or not isinstance(episodes, int) or episodes <= 0:
         raise ValueError("episodes must be a positive integer")
+    if initial_condition is not None and episodes != 1:
+        raise ValueError('an explicit initial condition requires exactly one episode')
     if set(parameters) != {PLANT, FUNGUS}:
         raise ValueError("parameters must contain exactly plant and fungus actors")
 
@@ -521,7 +531,7 @@ def evaluate_policy_summary(
     episode_metrics = []
     for _ in range(episodes):
         runner = _compiled_summary_runner(environment, protocol, actor)
-        key, trajectory, initial_endpoint, final_endpoint = runner(parameters, key)
+        key, trajectory, initial_endpoint, final_endpoint = runner(parameters, key, initial_condition)
         initial_endpoint, final_endpoint = _plain(initial_endpoint), _plain(final_endpoint)
         for endpoint in (initial_endpoint, final_endpoint):
             endpoint['snapshot'] = _finish_snapshot(endpoint['snapshot'])

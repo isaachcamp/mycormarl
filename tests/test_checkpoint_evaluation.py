@@ -277,3 +277,26 @@ def test_public_policy_execution_seam_rejects_unknown_protocol():
     from mycormarl.checkpoint_evaluation import policy_actions
     with pytest.raises(ValueError, match="unsupported policy evaluation protocol"):
         policy_actions(None, {}, {}, "unknown", jax.random.PRNGKey(7))
+
+
+def test_summary_evaluates_explicit_reset_results_without_reusing_old_conditions():
+    from dataclasses import replace
+    environment = _environment()
+    parameters = _parameters(environment)
+    default = evaluate_policy_summary(environment, parameters, episodes=1, seed=12)
+    for concentration in (.1, 10., .1):
+        reference_environment = BaseMycorMarl(
+            replace(environment.config, initial_solution_p_um=concentration), environment.species)
+        condition = reference_environment.reset(jax.random.PRNGKey(7))
+        actual = evaluate_policy_summary(environment, parameters, episodes=1, seed=12,
+                                         initial_condition=condition)
+        expected = evaluate_policy_summary(reference_environment, parameters, episodes=1, seed=12)
+        assert actual == expected
+    assert evaluate_policy_summary(environment, parameters, episodes=1, seed=12) == default
+
+
+def test_summary_requires_one_episode_for_an_explicit_reset_result():
+    environment = _environment()
+    with pytest.raises(ValueError, match='exactly one episode'):
+        evaluate_policy_summary(environment, _parameters(environment), episodes=2,
+                                initial_condition=environment.reset(jax.random.PRNGKey(0)))
