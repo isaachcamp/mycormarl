@@ -47,6 +47,13 @@ preserves the configured location-mapped physical rate, not the expected
 sampled rate. Standalone actor construction retains its explicit `0.1/day`
 default; PPO supplies the organism-specific defaults above.
 
+An explicit zero initial rate requires a positive threshold. Its latent
+location sits just inside the zero region with a margin of four float32
+machine epsilons times `max(1, abs(location))`. This accounts for rounding in
+the inverse, threshold and softplus; moving only one latent ULP can still
+produce a small positive rate, especially near `tau = log(2)`. Positive
+initial-rate targets retain the unadjusted inverse-softplus location.
+
 ## Persistence and compatibility
 
 The actor contract is `three-latent-zero-trade-rate-v3`; the environment state
