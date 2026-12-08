@@ -129,3 +129,14 @@ Historical local outputs and plots were relocated to the sibling data archive
 Its `relocation.json` records original paths and file-preservation checks.
 Historical analysis reports are archived in REDbyRBD under
 `docs/archive/core-analysis-2026-08/`.
+
+### Explicit-condition summary evaluation
+
+`evaluate_policy_summary(env, parameters, episodes=1, initial_condition=(obs, state))`
+accepts a compatible public environment reset result. Each call passes the reset
+result into the compiled rollout, so changing conditions does not require a new
+environment or bake the previous condition into compiled code. Omitting this
+argument preserves normal independently reset evaluation. An explicit condition
+requires exactly one episode. Treatment selection and study-specific metrics
+remain downstream; the core evaluator retains its numerical qualification,
+survival and resource-accounting outputs.
