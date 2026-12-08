@@ -19,6 +19,24 @@ from mycormarl.fungus.traits import FungusTraits
 from test_stoichiometric_actions import pool_environment
 
 
+@pytest.mark.parametrize("trade_only", [False, True])
+@pytest.mark.parametrize("threshold", [.000001, .01, .2, .68002, math.log(2), 1., 10., 100.])
+def test_zero_initial_rate_is_exact_in_float32_actor_and_evaluation(trade_only, threshold):
+    actor = ActorCritic(initial_trade=0., trade_only=trade_only,
+                        trade_threshold=threshold)
+    observations = {a: jnp.zeros((2, 6)) for a in (PLANT, FUNGUS)}
+    parameters = {a: actor.init(jax.random.PRNGKey(i), observations[a])
+                  for i, a in enumerate(observations)}
+    actions, _ = jax.jit(lambda params: policy_actions(
+        actor, params, observations, "latent-location", jax.random.PRNGKey(9)
+    ))(parameters)
+    for agent in observations:
+        policy, _ = actor.apply(parameters[agent], observations[agent])
+        assert jnp.array_equal(trade_latent_to_rate(policy.trade_loc, threshold),
+                               jnp.zeros(2))
+        assert jnp.array_equal(actions[agent][..., 0], jnp.zeros(2))
+
+
 def test_threshold_has_exact_zero_region_continuous_onset_and_legacy_limit():
     tau = .01
     boundary = math.log(math.expm1(tau))
@@ -103,11 +121,12 @@ def test_zero_exchange_keeps_established_fungal_soil_uptake():
 
 
 @pytest.mark.parametrize("trade_only", [False, True])
-def test_chosen_zero_actions_remain_in_ppo_updates_and_resume_with_contract(trade_only):
+@pytest.mark.parametrize("initial_rate", [0., .000001])
+def test_chosen_zero_actions_remain_in_ppo_updates_and_resume_with_contract(trade_only, initial_rate):
     env = pool_environment(dt=.025, max_steps=2, fungus=dict(initial_c_pool=1., initial_p_pool=2.))
     cfg = PPOConfig(TOTAL_TIMESTEPS=8, RUN_TIMESTEPS=4, NUM_STEPS=2, NUM_ENVS=2,
                     NUM_MINIBATCHES=1, UPDATE_EPOCHS=1, FINITE_HORIZON_RETURNS=True,
-                    PLANT_INITIAL_TRADE=.000001, FUNGUS_INITIAL_TRADE=.000001,
+                    PLANT_INITIAL_TRADE=initial_rate, FUNGUS_INITIAL_TRADE=initial_rate,
                     TRADE_THRESHOLD=.01, TRADE_ONLY=trade_only)
     initial = initialize_runner_state(env, cfg, rng=jax.random.PRNGKey(5))
     result = jax.jit(make_train(env,cfg,initial_runner_state=initial))(jax.random.PRNGKey(5))
@@ -131,10 +150,11 @@ def test_chosen_zero_actions_remain_in_ppo_updates_and_resume_with_contract(trad
 
 
 @pytest.mark.parametrize("trade_only", [False, True])
-def test_saved_policy_reconstructs_identical_actions_in_both_protocols(tmp_path, trade_only):
+@pytest.mark.parametrize("initial_rate", [0., .1])
+def test_saved_policy_reconstructs_identical_actions_in_both_protocols(tmp_path, trade_only, initial_rate):
     cfg = PPOConfig(TRADE_ONLY=trade_only, TRADE_THRESHOLD=.2,
-                    PLANT_INITIAL_TRADE=.1, FUNGUS_INITIAL_TRADE=.1)
-    actor = ActorCritic(**cfg.actor_configuration(), initial_trade=.1)
+                    PLANT_INITIAL_TRADE=initial_rate, FUNGUS_INITIAL_TRADE=initial_rate)
+    actor = ActorCritic(**cfg.actor_configuration(), initial_trade=initial_rate)
     observations = {a:jnp.zeros(5) for a in (PLANT,FUNGUS)}
     parameters = {a:actor.init(jax.random.PRNGKey(i), observations[a]) for i,a in enumerate(observations)}
     path = tmp_path / 'policies.msgpack'

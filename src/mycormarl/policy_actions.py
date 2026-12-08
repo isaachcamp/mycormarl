@@ -2,6 +2,8 @@
 
 import math
 
+import numpy as np
+
 import jax
 import jax.numpy as jnp
 
@@ -29,7 +31,12 @@ def initial_trade_location(rate: float, threshold: float) -> float:
     if not math.isfinite(rate) or rate < 0. or rate + threshold <= 0.:
         raise ValueError("initial trade rate must be finite, nonnegative, and positive when threshold is zero")
     target = rate + threshold
-    return target + math.log(-math.expm1(-target))
+    location = target + math.log(-math.expm1(-target))
+    if rate == 0.:
+        # Allow for float32 rounding of the boundary, threshold and softplus.
+        # One latent ULP is insufficient near zero, where softplus is ~log(2).
+        location -= 4 * np.finfo(np.float32).eps * max(1., abs(location))
+    return location
 
 
 def trade_latent_to_rate(latent, threshold=DEFAULT_TRADE_THRESHOLD):
