@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
 from flax import serialization
 
+from mycormarl.algos.ppo import ActorCritic, PPOConfig
+from mycormarl.policy_actions import validate_actor_configuration
+
 
 POLICY_ARTIFACT_FORMAT = "mycormarl-ippo-policy"
 POLICY_ARTIFACT_VERSION = 1
-ACTOR_INTERFACE_VERSION = "three-latent-stoichiometric-rate-v2"
+ACTOR_INTERFACE_VERSION = "three-latent-zero-trade-rate-v3"
 ENVIRONMENT_STATE_SCHEMA_VERSION = "state-v2"
 
 
@@ -23,7 +26,14 @@ class PolicyArtifact:
     consumer_mode: str
     actor_interface_version: str
     environment_state_schema_version: str
+    actor_configuration: Mapping[str, Any]
+    training_configuration: Mapping[str, Any]
+    trade_initialization: Mapping[str, Any]
     random_streams: Mapping[str, Any] | None = None
+
+    def actor(self) -> ActorCritic:
+        """Reconstruct evaluation with the saved threshold and control mode."""
+        return ActorCritic(**self.actor_configuration)
 
 
 def save_policy_artifact(
@@ -31,6 +41,7 @@ def save_policy_artifact(
     parameters: Mapping[str, Any],
     *,
     consumer_mode: str,
+    ppo_config: PPOConfig,
     random_streams: Any = None,
 ) -> None:
     """Save policy parameters with explicit interface compatibility metadata."""
@@ -41,6 +52,9 @@ def save_policy_artifact(
         "environment_state_schema_version": ENVIRONMENT_STATE_SCHEMA_VERSION,
         "consumer_mode": consumer_mode,
         "parameters": parameters,
+        "actor_configuration": ppo_config.actor_configuration(),
+        "training_configuration": asdict(ppo_config),
+        "trade_initialization": ppo_config.trade_initialization(),
     }
     if random_streams is not None:
         payload["random_streams"] = (
@@ -81,6 +95,15 @@ def load_policy_artifact(path: str | Path) -> PolicyArtifact:
             "incompatible environment state schema version; saved environment "
             "state and policies must be regenerated"
         )
+    configuration = payload.get("actor_configuration")
+    validate_actor_configuration(configuration)
+    try:
+        config = PPOConfig(**payload["training_configuration"])
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError("incompatible policy training configuration") from error
+    if (configuration != config.actor_configuration()
+            or payload.get("trade_initialization") != config.trade_initialization()):
+        raise ValueError("inconsistent policy action contract or initialization provenance")
     return PolicyArtifact(
         parameters=payload["parameters"],
         consumer_mode=payload["consumer_mode"],
@@ -88,5 +111,8 @@ def load_policy_artifact(path: str | Path) -> PolicyArtifact:
         environment_state_schema_version=payload[
             "environment_state_schema_version"
         ],
+        actor_configuration=configuration,
+        training_configuration=payload["training_configuration"],
+        trade_initialization=payload["trade_initialization"],
         random_streams=payload.get("random_streams"),
     )
