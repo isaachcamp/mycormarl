@@ -84,6 +84,9 @@ chunks. See [training history and restart](docs/training-history.md) for
 `--chunk-updates`, `--resume`, optional evaluation and debug output. Default
 outputs live outside this checkout in `../mycormarl-data/training/`.
 
+For a reusable remote submission, use the [Orchid GPU template](docs/orchid-gpu-template.md),
+which retains the GPU/CPU preflight, environment selection, diagnostics and cleanup.
+
 The trainer also accepts `--mode plant-only` and `--mode fungus-only` while
 retaining the fixed two-agent API. Saved bundles must be loaded with
 `mycormarl.policy_artifacts.load_policy_artifact`; unversioned policies and

@@ -16,6 +16,9 @@ SCRIPT = ROOT/'scripts/slurm/batching_audit.sbatch'
     ('gpu', ['--dry-run'], 0, 'vectorisation'),
     ('gpu', ['--dry-run'], 0, 'chunks'),
     ('gpu', ['--dry-run'], 0, 'baseline'),
+    ('gpu', ['--dry-run'], 0, 'template'),
+    ('cpu', ['--dry-run'], 1, 'template'),
+    ('no-cpu', ['--dry-run'], 1, 'template'),
     ('gpu', ['--dry-run', '--env-config', 'CUSTOM_ENVIRONMENT'], 0, None),
     ('gpu', ['--dry-run', '--evaluation-interval-timesteps', '4096'], 0, None),
     ('cpu', ['--dry-run'], 1, None),
@@ -73,8 +76,14 @@ def test_batch_wrapper_saves_outputs_and_propagates_failures(tmp_path, device, a
                        TEST_JAX_PATH=str(tmp_path), SLURM_TMPDIR=str(scratch),
                        TEST_DEVICE=device, PATH=str(binaries)+os.pathsep+os.environ['PATH'])
     profiling = profile is not None
-    launchers = {'vectorisation': 'vectorisation_audit.sbatch', 'chunks': 'chunk_size_audit.sbatch', 'baseline': 'learning_baseline.sbatch'}
+    launchers = {'vectorisation': 'vectorisation_audit.sbatch', 'chunks': 'chunk_size_audit.sbatch', 'baseline': 'learning_baseline.sbatch', 'template': 'gpu_job_template.sbatch'}
     script = ROOT/'scripts/slurm'/launchers[profile] if profiling else SCRIPT
+    if profile == 'template':
+        foreign = tmp_path/'foreign/mycormarl'
+        foreign.mkdir(parents=True)
+        (foreign/'__init__.py').write_text('raise AssertionError("foreign checkout imported")\n')
+        environment['PYTHONPATH'] = str(foreign.parent)
+        profile = 'baseline'  # The template delegates to the fixed baseline workload.
     submitted_arguments = arguments
     result = subprocess.run(['bash', str(script), str(output), *submitted_arguments],
                             env=environment, capture_output=True, text=True)
