@@ -1,6 +1,6 @@
 # Evidence for the optimisation summary
 
-See [the consolidated report](../../optimisation-experiments.md). Arrays preserve
+See [the consolidated report](../../../optimisation-experiments.md). Arrays preserve
 the supplied results; this directory does not claim to contain complete remote
 run directories or manifests.
 

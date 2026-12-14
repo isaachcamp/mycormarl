@@ -23,9 +23,9 @@ the common-budget runtime penalty is only 40.69 seconds (2.82% relative to 448).
 | Experiment | Retained evidence | What was measured |
 | --- | --- | --- |
 | Local JAX/history audit, 24 November | [Report](qualification/jax-performance-audit.md), [raw JSON](qualification/jax-performance-audit.json) | Tiny-grid CPU full/compact output, compilation, execution and logical returned bytes |
-| First production A100 batching sweep | [18 supplied results](qualification/optimisation-experiments/a100-batching-results.json), job 7118057 | Six configurations × seeds 42/43/44; warmed compiled throughput, child-process wall time and allocator peak |
-| A100 bottleneck/chunk profile | [Six supplied results](qualification/optimisation-experiments/a100-bottleneck-results.json), job 9689183 | 16/32/64 environments × chunk sizes 1/4; execution versus host/checkpoint costs |
-| Larger A100 chunks | [Three supplied results](qualification/optimisation-experiments/a100-large-chunk-results.json), job ID not supplied | 32 environments × chunks 128/256/448, common 1,792-update budget, seed 42, traces disabled |
+| First production A100 batching sweep | [18 supplied results](qualification/optimisation-experiments/a100-batching-study/a100-batching-results.json), job 7118057 | Six configurations × seeds 42/43/44; warmed compiled throughput, child-process wall time and allocator peak |
+| A100 bottleneck/chunk profile | [Six supplied results](qualification/optimisation-experiments/a100-batching-study/a100-bottleneck-results.json), job 9689183 | 16/32/64 environments × chunk sizes 1/4; execution versus host/checkpoint costs |
+| Larger A100 chunks | [Three supplied results](qualification/optimisation-experiments/a100-batching-study/a100-large-chunk-results.json), job ID not supplied | 32 environments × chunks 128/256/448, common 1,792-update budget, seed 42, traces disabled |
 
 The three remote result arrays are preserved from the user's supplied outputs.
 The older arrays were copied from their attachments; the latest was transcribed
@@ -176,7 +176,7 @@ and 4 checkpoint cycles, of which 13, 6 and 3 contribute to warmed estimates.
 | 256 | 1,048,576 | 24.75 min | 4,943/s | 5,557/s | 4,921/s | 213.1 s / 3.55 min |
 | 448 | 1,835,008 | 24.07 min | 5,082/s | 5,430/s | 5,105/s | 359.5 s / 5.99 min |
 
-![Large-chunk wall-time composition and warmed throughput](qualification/optimisation-experiments/a100-large-chunks.png)
+![Large-chunk wall-time composition and warmed throughput](qualification/optimisation-experiments/a100-batching-study/a100-large-chunks.png)
 
 The 448 case saved 139.81 s (2.33 min) versus 128 and 40.69 s versus 256.
 Relative to 128, that is 8.83% less total time, or 9.68% higher whole-call
