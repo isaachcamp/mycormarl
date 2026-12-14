@@ -222,7 +222,7 @@ def run_study(protocol, output, report):
     species = SpeciesParams(plant=PlantTraits(), fungus=FungusTraits())
     baseline = BaseMycorMarl(baseline_config, species)
     outgoing = BaseMycorMarl(baseline_config.replace(observe_outgoing_trade=True), species)
-    actor = ActorCritic(activation=config.ACTIVATION, trade_only=config.TRADE_ONLY)
+    actor = ActorCritic(**config.actor_configuration())
     fit_ids = list(range(10000, 10000 + counts[0]))
     test_ids = list(range(10000 + counts[0], 10000 + sum(counts[:2])))
     evaluation_ids = list(range(test_ids[-1] + 1, test_ids[-1] + 1 + evaluation_episodes))
@@ -278,7 +278,7 @@ def run_study(protocol, output, report):
     del early_result
     save_policy_artifact(
         output / "early-policy.msgpack", early_parameters,
-        consumer_mode=baseline_config.consumer_mode, random_streams=derive_random_streams(seed),
+        consumer_mode=baseline_config.consumer_mode, ppo_config=config, random_streams=derive_random_streams(seed),
     )
     print("Diagnosing the early frozen policy pair", flush=True)
     diagnose_phase("early", early_parameters)

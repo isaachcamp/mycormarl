@@ -83,7 +83,7 @@ def _metadata(env, config, seed):
         configuration=configuration,
         actor_interface_version=ACTOR_INTERFACE_VERSION,
         environment_state_schema_version=ENVIRONMENT_STATE_SCHEMA_VERSION,
-        actor_configuration=dict(activation=config.ACTIVATION, trade_only=config.TRADE_ONLY),
+        actor_configuration=config.actor_configuration(),
         critic_configuration=dict(output_units='raw_returns',
                                   normalization='loss_only' if config.NORMALIZE_CRITIC_TARGETS else 'none',
                                   clipping_units='raw_returns'),
@@ -295,10 +295,10 @@ def run_training(env, config, *, seed, run_dir, chunk_updates=10, resume=False,
             policy_path = evaluation_dir / f'update-{completed:08d}.msgpack'
             parameters = {a: s.params for a, s in runner[0].items()}
             save_policy_artifact(policy_path, parameters,
-                                 consumer_mode=env.config.consumer_mode, random_streams=streams)
+                                 consumer_mode=env.config.consumer_mode, ppo_config=config, random_streams=streams)
             summary = evaluate_policy_summary(
                 env, parameters, episodes=evaluation_episodes, seed=seed,
-                actor=ActorCritic(activation=config.ACTIVATION, trade_only=config.TRADE_ONLY),
+                actor=ActorCritic(**config.actor_configuration()),
             )
             summary['evaluation_configuration'] = dict(
                 seed=seed, episodes=evaluation_episodes, update=completed,
@@ -311,7 +311,7 @@ def run_training(env, config, *, seed, run_dir, chunk_updates=10, resume=False,
                 )
                 trace = evaluate_policy_parameters(
                     env, parameters, episodes=evaluation_episodes, seed=seed,
-                    actor=ActorCritic(activation=config.ACTIVATION, trade_only=config.TRADE_ONLY),
+                    actor=ActorCritic(**config.actor_configuration()),
                 )
                 save_evaluation_artifact(policy_path.with_suffix('.trace.json'), trace,
                                          checkpoint=policy_path)

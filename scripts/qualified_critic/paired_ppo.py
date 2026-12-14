@@ -123,7 +123,7 @@ def paired_ppo(root, fit, progress):
             save(report)
             params={a:state.params for a,state in runner[0].items()}
             try:
-                result=evaluate_policy_summary(env,params,actor=ActorCritic(activation=config.ACTIVATION),
+                result=evaluate_policy_summary(env,params,actor=ActorCritic(**config.actor_configuration()),
                                                seed=report["evaluation_seed"],episodes=1)
             except EvaluationNumericalError as error:
                 case.update(status="evaluation_rejected",failure=error.failure)

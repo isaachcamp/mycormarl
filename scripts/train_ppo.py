@@ -49,14 +49,6 @@ def main() -> None:
         "--finite-horizon-returns", action="store_true",
         help="Treat the declared episode horizon as the PPO return boundary.",
     )
-    parser.add_argument("--plant-initial-trade-rate", type=float, default=PPOConfig.PLANT_INITIAL_TRADE,
-                        help="Initial location-mapped C-transfer rate in inverse days.")
-    parser.add_argument("--fungus-initial-trade-rate", type=float, default=PPOConfig.FUNGUS_INITIAL_TRADE,
-                        help="Initial location-mapped P-transfer rate in inverse days.")
-    parser.add_argument("--trade-threshold", type=float, default=PPOConfig.TRADE_THRESHOLD,
-                        help="Nonnegative shifted-softplus threshold in inverse days.")
-    parser.add_argument("--trade-only", action="store_true",
-                        help="Learn trade while retaining fixed biological rates.")
     parser.add_argument('--run-dir', type=Path, help='Metrics and resumable checkpoint directory.')
     parser.add_argument('--chunk-updates', type=int, default=256)
     continuation = parser.add_mutually_exclusive_group()
@@ -66,6 +58,14 @@ def main() -> None:
     parser.add_argument('--evaluate-every', type=int, default=0,
                         help='Evaluate at chunk boundaries crossing this update interval; 0 disables.')
     parser.add_argument('--evaluation-episodes', type=int, default=1)
+    parser.add_argument("--plant-initial-trade-rate", type=float, default=PPOConfig.PLANT_INITIAL_TRADE,
+                        help="Initial location-mapped C-transfer rate in inverse days.")
+    parser.add_argument("--fungus-initial-trade-rate", type=float, default=PPOConfig.FUNGUS_INITIAL_TRADE,
+                        help="Initial location-mapped P-transfer rate in inverse days.")
+    parser.add_argument("--trade-threshold", type=float, default=PPOConfig.TRADE_THRESHOLD,
+                        help="Nonnegative shifted-softplus threshold in inverse days.")
+    parser.add_argument("--trade-only", action="store_true",
+                        help="Learn trade while retaining fixed biological rates.")
     args = parser.parse_args()
     environment = dict(dt=.025, soil_radius_cm=1., soil_depth_cm=1.,
                        radial_interval_cm=.1, depth_interval_cm=.1)
@@ -84,11 +84,11 @@ def main() -> None:
         LR=args.learning_rate, CLIP_EPS=args.clip_eps,
         GAE_LAMBDA=args.gae_lambda, VF_COEF=args.vf_coef,
         FINITE_HORIZON_RETURNS=args.finite_horizon_returns,
+        CRITIC_MODE=args.critic_mode,
         PLANT_INITIAL_TRADE=args.plant_initial_trade_rate,
         FUNGUS_INITIAL_TRADE=args.fungus_initial_trade_rate,
         TRADE_THRESHOLD=args.trade_threshold,
         TRADE_ONLY=args.trade_only,
-        CRITIC_MODE=args.critic_mode,
     )
     if any(value < 1 for value in (args.num_envs, args.num_steps, args.episode_steps,
                                    args.update_epochs, args.num_minibatches)):

@@ -64,7 +64,7 @@ def worker(case_path):
     initial=initialize_runner_state(env,config,streams,jax.random.PRNGKey(case['seed']))
     initial_parameters={agent:state.params for agent,state in initial[0].items()}
     del initial  # Reference evaluation needs parameters, not a second batched soil state.
-    actor=ActorCritic(activation=config.ACTIVATION)
+    actor=ActorCritic(**config.actor_configuration())
     result=dict(**case,complete=True,devices=[dict(platform=d.platform,kind=d.device_kind) for d in devices],
                 configuration_file=str(directory/'run/run.json'))
 
@@ -72,7 +72,7 @@ def worker(case_path):
         policy_path=directory/f'{name}-policy.msgpack'
         candidate=directory/f'.{name}-policy.candidate.msgpack'
         try:
-            save_policy_artifact(candidate,parameters,consumer_mode=env.config.consumer_mode,random_streams=streams)
+            save_policy_artifact(candidate,parameters,consumer_mode=env.config.consumer_mode,ppo_config=config,random_streams=streams)
             policy_sha256=sha(candidate)
             if policy_path.exists():
                 if sha(policy_path)!=policy_sha256:

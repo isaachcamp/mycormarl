@@ -564,15 +564,15 @@ def initialize_runner_state(
             activation=config.ACTIVATION,
             initial_trade=config.PLANT_INITIAL_TRADE,
             trade_only=config.TRADE_ONLY,
-            trade_threshold=config.TRADE_THRESHOLD,
             critic_time_residual=config.CRITIC_MODE == "clock_residual",
+            trade_threshold=config.TRADE_THRESHOLD,
         ),
         FUNGUS: ActorCritic(
             activation=config.ACTIVATION,
             initial_trade=config.FUNGUS_INITIAL_TRADE,
             trade_only=config.TRADE_ONLY,
-            trade_threshold=config.TRADE_THRESHOLD,
             critic_time_residual=config.CRITIC_MODE == "clock_residual",
+            trade_threshold=config.TRADE_THRESHOLD,
         ),
     }
     train_state = {
@@ -740,15 +740,15 @@ def make_train(
             activation=config.ACTIVATION,
             initial_trade=config.PLANT_INITIAL_TRADE,
             trade_only=config.TRADE_ONLY,
-            trade_threshold=config.TRADE_THRESHOLD,
             critic_time_residual=config.CRITIC_MODE == "clock_residual",
+            trade_threshold=config.TRADE_THRESHOLD,
         )
         fungus_policy = ActorCritic(
             activation=config.ACTIVATION,
             initial_trade=config.FUNGUS_INITIAL_TRADE,
             trade_only=config.TRADE_ONLY,
-            trade_threshold=config.TRADE_THRESHOLD,
             critic_time_residual=config.CRITIC_MODE == "clock_residual",
+            trade_threshold=config.TRADE_THRESHOLD,
         )
 
         if not resume_mode:

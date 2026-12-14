@@ -62,7 +62,7 @@ def generate_reference(output, settings, progress):
     temporary = artifact.with_suffix(".tmp")
     save_policy_artifact(
         temporary, params, consumer_mode=environment.consumer_mode,
-        random_streams=derive_random_streams(seed),
+        ppo_config=config, random_streams=derive_random_streams(seed),
     )
     temporary.replace(artifact)
     return artifact

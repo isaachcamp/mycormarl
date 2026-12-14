@@ -99,14 +99,20 @@ def test_recovery_uses_previous_checkpoint_and_discards_uncommitted_metrics(tmp_
 
 def test_selected_evaluation_retains_policy_summary_and_optional_trace(tmp_path):
     from mycormarl.checkpoint_evaluation import evaluate_checkpoint
-    result = run_training(_small_environment(), replace(config(), TOTAL_TIMESTEPS=2),
+    evaluation_config = replace(config(), TOTAL_TIMESTEPS=2, TRADE_THRESHOLD=.2)
+    result = run_training(_small_environment(), evaluation_config,
                           seed=5, run_dir=tmp_path/'run', evaluate_every=1, debug=True)
     files = tmp_path/'run'/'evaluations'
     assert (files/'update-00000001.msgpack').exists()
+    from mycormarl.policy_artifacts import load_policy_artifact
+    artifact = load_policy_artifact(files/'update-00000001.msgpack')
+    assert artifact.actor().trade_threshold == evaluation_config.TRADE_THRESHOLD
+    assert artifact.actor_configuration == evaluation_config.actor_configuration()
     summary = json.loads((files/'update-00000001.json').read_text())
     assert summary['protocol'] == 'latent-location'
     assert summary['summary']['evaluation_configuration']['seed'] == 5
     assert summary['summary']['evaluation_configuration']['episodes'] == 1
+    assert summary['summary']['evaluation_configuration']['actor_configuration'] == evaluation_config.actor_configuration()
     assert (files/'update-00000001.trace.json').exists()
     # Resumable files also retain the existing public checkpoint-evaluation ABI.
     evaluation = evaluate_checkpoint(tmp_path/'run'/'latest.msgpack', _small_environment(), episodes=1)
