@@ -1,7 +1,7 @@
 {
   "identity": {
     "source_tree_sha256": "b06e3147f575090eb0cabe03da8ea5cbaa8cd8ff099aa34f2ca23798a322f30f",
-    "script_sha256": "c19bc73f000bd00c696d55cbc63b21264faee591ab11e2c65cdcea94efc75711",
+    "script_sha256": "e7e668c657c83b60ad7cd5394e8be0c4d65b2756f08b2e01df0ce1959cc7365a",
     "dependencies": {
       "jax": "0.9.0",
       "jaxlib": "0.9.0",
@@ -58,11 +58,10 @@
       "chunk_updates": 256,
       "evaluation_seed": 10000,
       "evaluation_episodes": 1,
-      "skip_refinement": false,
+      "evaluation_scope": "fixed_configuration_numerical_validity",
       "allow_cpu": false,
       "initial_stock_protocol": "freeze_baseline_reset_pools",
-      "static_reference_reproduction_share": 0.99,
-      "relative_refinement_tolerance": 0.05
+      "static_reference_reproduction_share": 0.99
     }
   },
   "cases": [
@@ -99,5 +98,5 @@
     "uptake_transition_exponent": 2.0,
     "theta_water": 0.3
   },
-  "source_revision": "602be9133103e1050855b2621c4e447af5fc80a8"
+  "source_revision": "ec24228fb54dc454579e7801bc6b59d080bab0a7"
 }

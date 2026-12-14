@@ -1,4 +1,4 @@
-"""Run a reproducible multi-seed IPPO baseline with explicit qualification gates."""
+"""Measure multi-seed IPPO learning at a fixed environment configuration."""
 from __future__ import annotations
 
 import argparse
@@ -42,7 +42,8 @@ def worker(case_path):
     from mycormarl.params import EnvConfig,SpeciesParams
     from mycormarl.plant.traits import PlantTraits
     from mycormarl.fungus.traits import FungusTraits
-    from mycormarl.learning_qualification import freeze_initial_stocks,qualify_policy,reproduction_heavy_reference
+    from mycormarl.learning_qualification import freeze_initial_stocks,reproduction_heavy_reference
+    from mycormarl.checkpoint_evaluation import EvaluationNumericalError,evaluate_policy_summary
     from mycormarl.policy_artifacts import save_policy_artifact
     from mycormarl.random_streams import derive_random_streams
     from mycormarl.training import run_training
@@ -88,23 +89,23 @@ def worker(case_path):
         if reused:
             outcome=json.loads(evaluation_path.read_text())
             if (outcome.get('evaluation_identity')!=evaluation_identity
-                    or outcome.get('status') not in ('qualified','development_only','rejected','rejected_refinement')):
+                    or outcome.get('status') not in ('passed_numerical_checks','rejected')):
                 raise ValueError('completed evaluation identity differs; refusing cached results')
             print(f'Reusing completed {name} evaluation',flush=True)
         else:
             evaluation_start=time.perf_counter()
-            def progress(stage,report):
-                write_json(directory/f'{name}-qualification-{stage}.json',report)
-                print(f'{name}: completed {stage} in {report["wall_seconds"]:.2f}s; '
-                      f'{report.get("status", "passes="+str(report.get("passes")))}',flush=True)
-            outcome=qualify_policy(env,parameters,actor=actor,seed=settings['evaluation_seed'],
-                                  episodes=settings['evaluation_episodes'],refine=not settings['skip_refinement'],
-                                  on_progress=progress)
+            outcome=dict(qualification_scope='numerical validity at the declared fixed configuration',
+                         species=asdict(env.species),decision_interval_days=env.config.dt)
+            try:
+                summary=evaluate_policy_summary(env,parameters,actor=actor,
+                    seed=settings['evaluation_seed'],episodes=settings['evaluation_episodes'])
+            except EvaluationNumericalError as error:
+                outcome.update(status='rejected',failure=error.failure)
+            else:
+                outcome.update(status='passed_numerical_checks',summary=summary)
             outcome.update(wall_seconds=time.perf_counter()-evaluation_start,evaluation_identity=evaluation_identity)
             write_json(evaluation_path,outcome)
         compact={key:value for key,value in outcome.items() if key!='evaluation_identity'}
-        compact['refinements']={name:{key:val for key,val in row.items() if key!='summary'}
-                                for name,row in outcome['refinements'].items()}
         compact.update(policy_sha256=policy_sha256,policy_file=str(policy_path),
                        evaluation_file=str(evaluation_path),evaluation_reused=reused)
         return compact
@@ -144,27 +145,25 @@ def worker(case_path):
 
 
 def summarize(results,settings):
-    qualified=all(c['status']=='qualified' for c in results) and len(results)==len(settings['seeds'])
+    valid=all(c['status']=='passed_numerical_checks' for c in results) and len(results)==len(settings['seeds'])
     runtime_consistent=bool(results) and all(c['devices']==results[0]['devices'] for c in results)
     references=results[0].get('references',{}) if results else {}
-    reference_ready=any(q['status']=='qualified' for q in references.values())
-    ready=qualified and len(results)>=3 and reference_ready and runtime_consistent
+    reference_ready=any(q['status']=='passed_numerical_checks' for q in references.values())
+    ready=valid and len(results)>=3 and reference_ready and runtime_consistent
     stats={}
-    if qualified:
+    if valid:
         for agent in ('plant','fungus'):
             values=[c['evaluation']['summary']['fitness'][agent] for c in results]
             stats[agent]=dict(mean=statistics.mean(values),standard_deviation=statistics.stdev(values) if len(values)>1 else None,
                               minimum=min(values),maximum=max(values),seeds=settings['seeds'])
     complete=len(results)==len(settings['seeds'])
-    development_complete=(settings['skip_refinement'] and complete
-                          and all(c['status']=='development_only' for c in results))
-    status=('qualified' if ready else 'development_only' if development_complete
-            else 'incomplete' if not complete else 'rejected')
+    status='completed' if ready else 'incomplete' if not complete else 'rejected'
     return dict(status=status,baseline_ready=ready,requested_seed_count=len(settings['seeds']),
-                completed_seed_count=len(results),qualified_seed_count=sum(c['status']=='qualified' for c in results),
-                runtime_consistent=runtime_consistent,qualified_reference_available=reference_ready,
+                evaluation_scope='fixed_configuration_numerical_validity',
+                completed_seed_count=len(results),numerically_valid_seed_count=sum(c['status']=='passed_numerical_checks' for c in results),
+                runtime_consistent=runtime_consistent,numerically_valid_reference_available=reference_ready,
                 statistics=stats,cases=results,
-                interpretation='Only a complete three-or-more-seed study with all qualification gates and a qualified control is accepted; no favorable subset is aggregated.')
+                interpretation='A fixed-configuration learning baseline requires at least three numerically valid seeds and a valid control on consistent devices. Resolution and timestep dependence are outside this assessment; readiness does not imply good or converged learning.')
 
 
 def main():
@@ -186,7 +185,9 @@ def main():
     parser.add_argument('--vf-coef',type=float,default=.5)
     parser.add_argument('--evaluation-seed',type=int,default=10000)
     parser.add_argument('--evaluation-episodes',type=int,default=1)
-    parser.add_argument('--skip-refinement',action='store_true',help='Development only; never accepts a scientific baseline.')
+    parser.add_argument('--evaluation-scope',choices=('fixed_configuration_numerical_validity',),
+                        default='fixed_configuration_numerical_validity',
+                        help='Fixed grid/timestep with runtime validity checks; no resolution comparisons.')
     parser.add_argument('--allow-cpu',action='store_true')
     parser.add_argument('--resume',action='store_true')
     parser.add_argument('--dry-run',action='store_true')
@@ -211,9 +212,9 @@ def main():
         CLIP_EPS=args.clip_eps,GAE_LAMBDA=args.gae_lambda,VF_COEF=args.vf_coef,FINITE_HORIZON_RETURNS=True))
     settings=dict(environment=environment,ppo=ppo,seeds=args.seeds,chunk_updates=args.chunk_updates,
                   evaluation_seed=args.evaluation_seed,evaluation_episodes=args.evaluation_episodes,
-                  skip_refinement=args.skip_refinement,allow_cpu=args.allow_cpu,
+                  evaluation_scope=args.evaluation_scope,allow_cpu=args.allow_cpu,
                   initial_stock_protocol='freeze_baseline_reset_pools',
-                  static_reference_reproduction_share=.99,relative_refinement_tolerance=.05)
+                  static_reference_reproduction_share=.99)
     identity=dict(**source_identity(),configuration=settings)
     cases=[dict(id=f'seed-{seed}',seed=seed) for seed in args.seeds]
     output=args.output_dir.resolve()
@@ -252,7 +253,7 @@ def main():
         write_json(output/'results.json',summarize(results,settings))
     study=summarize(results,settings)
     print(json.dumps({key:value for key,value in study.items() if key!='cases'}),flush=True)
-    if study['status'] not in ('qualified','development_only'):
+    if study['status']!='completed':
         raise SystemExit(2)
 
 

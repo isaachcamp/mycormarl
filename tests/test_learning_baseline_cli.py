@@ -1,4 +1,4 @@
-"""Baseline orchestration preserves configurations and distinguishes development checks."""
+"""Fixed-configuration learning outcomes retain numerical validity and provenance."""
 import json
 import os
 from pathlib import Path
@@ -9,13 +9,13 @@ import importlib.util
 ROOT=Path(__file__).resolve().parents[1]
 
 
-def test_rejected_development_seed_is_not_reported_as_successful_development():
+def test_numerically_rejected_seed_prevents_pooled_learning_statistics():
     spec=importlib.util.spec_from_file_location('learning_baseline',ROOT/'scripts/learning_baseline.py')
     module=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     cases=[dict(status=status,devices=['cpu']) for status in
-           ('development_only','training_rejected','development_only')]
-    study=module.summarize(cases,dict(seeds=[42,43,44],skip_refinement=True))
+           ('passed_numerical_checks','training_rejected','passed_numerical_checks')]
+    study=module.summarize(cases,dict(seeds=[42,43,44]))
     assert study['status']=='rejected'
     assert not study['baseline_ready']
     assert study['statistics']=={}
@@ -29,7 +29,7 @@ def cli(*args):
 
 def test_baseline_plan_uses_production_and_three_independent_seeds(tmp_path):
     output=tmp_path/'plan'
-    result=cli('--output-dir',output,'--dry-run')
+    result=cli('--output-dir',output,'--dry-run','--evaluation-scope','fixed_configuration_numerical_validity')
     assert result.returncode==0,result.stdout+result.stderr
     manifest=json.loads((output/'manifest.json').read_text())
     assert [c['seed'] for c in manifest['cases']]==[42,43,44]
@@ -39,7 +39,9 @@ def test_baseline_plan_uses_production_and_three_independent_seeds(tmp_path):
     assert manifest['identity']['configuration']['ppo']['FINITE_HORIZON_RETURNS']
     assert manifest['identity']['configuration']['chunk_updates']==256
     assert manifest['identity']['configuration']['ppo']['TOTAL_TIMESTEPS']==1835008
-    assert not manifest['identity']['configuration']['skip_refinement']
+    assert manifest['identity']['configuration']['evaluation_scope']=='fixed_configuration_numerical_validity'
+    assert 'skip_refinement' not in manifest['identity']['configuration']
+    assert 'relative_refinement_tolerance' not in manifest['identity']['configuration']
     assert not (output/'results.json').exists()
 
 
@@ -48,22 +50,27 @@ def test_public_baseline_cli_runs_all_seeds_and_resumes_without_retraining(tmp_p
     config.write_text(json.dumps(dict(max_steps=2,soil_radius_cm=.2,soil_depth_cm=.2,
                                      radial_interval_cm=.1,depth_interval_cm=.1)))
     output=tmp_path/'study'
-    args=['--output-dir',output,'--env-config',config,'--allow-cpu','--skip-refinement',
+    args=['--output-dir',output,'--env-config',config,'--allow-cpu',
           '--num-envs','1','--num-steps','2','--total-timesteps','4',
           '--num-minibatches','1','--update-epochs','1','--chunk-updates','1']
     result=cli(*args)
     assert result.returncode==0,result.stdout+result.stderr
     study=json.loads((output/'results.json').read_text())
-    assert not study['baseline_ready']
-    assert study['status']=='development_only'
+    assert study['baseline_ready']
+    assert study['status']=='completed'
+    assert study['evaluation_scope']=='fixed_configuration_numerical_validity'
     assert [c['seed'] for c in study['cases']]==[42,43,44]
-    assert all(c['status']=='development_only' for c in study['cases'])
+    assert all(c['status']=='passed_numerical_checks' for c in study['cases'])
+    assert set(study['statistics'])=={'plant','fungus'}
+    assert not list(output.glob('**/*qualification-space*.json'))
+    assert not list(output.glob('**/*qualification-time*.json'))
     before={c['seed']:(output/c['id']/'run/metrics.jsonl').read_bytes() for c in study['cases']}
     for case in study['cases']:
         assert case['completed_updates']==2
         assert len(case['policy_sha256'])==64
         assert case['evaluation']['summary']['qualification']['endpoint_phosphorus_balance_passes']
         assert set(case['evaluation']['summary']['survival_fraction'])=={'plant','fungus'}
+        assert 'refinements' not in case['evaluation']
     resumed=cli(*args,'--resume')
     assert resumed.returncode==0,resumed.stdout+resumed.stderr
     assert before=={c['seed']:(output/c['id']/'run/metrics.jsonl').read_bytes() for c in study['cases']}

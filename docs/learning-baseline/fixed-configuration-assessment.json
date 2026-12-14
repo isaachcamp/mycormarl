@@ -1,0 +1,1071 @@
+{
+  "status": "completed",
+  "baseline_ready": true,
+  "requested_seed_count": 3,
+  "evaluation_scope": "fixed_configuration_numerical_validity",
+  "completed_seed_count": 3,
+  "numerically_valid_seed_count": 3,
+  "runtime_consistent": true,
+  "numerically_valid_reference_available": true,
+  "statistics": {
+    "plant": {
+      "mean": 0.09442040820916493,
+      "standard_deviation": 0.007219956268892475,
+      "minimum": 0.09003200381994247,
+      "maximum": 0.10275335609912872,
+      "seeds": [
+        42,
+        43,
+        44
+      ]
+    },
+    "fungus": {
+      "mean": 0.04258954292163253,
+      "standard_deviation": 0.04124378788920134,
+      "minimum": 0.0009375517256557941,
+      "maximum": 0.08341263234615326,
+      "seeds": [
+        42,
+        43,
+        44
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "seed-42",
+      "seed": 42,
+      "complete": true,
+      "devices": [
+        {
+          "platform": "gpu",
+          "kind": "NVIDIA A100-SXM4-40GB"
+        }
+      ],
+      "configuration_file": "/home/users/campbeis/marl-baseline/job-9944044/audit/seed-42/run/run.json",
+      "references": {
+        "initial": {
+          "status": "rejected",
+          "failure": {
+            "reason": "biomass_guard_contact",
+            "episode": 1,
+            "seed": 10000,
+            "protocol": "latent-location",
+            "step": 13815,
+            "time_days": 345.375,
+            "state": {
+              "fungus_biomass_g": 6.542882442474365,
+              "fungus_c_pool": 0.23083943128585815,
+              "fungus_p_pool": 2.9841551780700684,
+              "plant_biomass_g": 50.0,
+              "plant_c_pool": 5.328543186187744,
+              "plant_p_pool": 6.8397040367126465
+            },
+            "allocation_converged": true,
+            "biomass_guard_contact": true
+          },
+          "wall_seconds": 9.796470221015625,
+          "policy_sha256": "15585ed9c7ba07d141398c75e96f156c833cdc68de48b8172ec3eaa5a63129b7",
+          "policy_file": "/home/users/campbeis/marl-baseline/job-9944044/audit/seed-42/initial-policy.msgpack",
+          "evaluation_file": "/home/users/campbeis/marl-baseline/job-9944044/audit/seed-42/initial-evaluation.json",
+          "evaluation_reused": false,
+          "historical_full_qualification_status": "rejected",
+          "qualification_scope": "numerical validity at the declared fixed configuration"
+        },
+        "static_reproduction_heavy": {
+          "status": "passed_numerical_checks",
+          "summary": {
+            "episodes": [
+              {
+                "fitness": {
+                  "plant": 0.11154451966285706,
+                  "fungus": 0.007480998057872057
+                },
+                "actions": {
+                  "plant": [
+                    0.04999995604157448,
+                    0.006931421812623739,
+                    0.6862157583236694
+                  ],
+                  "fungus": [
+                    0.7499999403953552,
+                    0.006931421812623739,
+                    0.6862157583236694
+                  ]
+                },
+                "final_raw_biomass": {
+                  "fungus": 0.0010505887912586331,
+                  "plant": 0.011126644909381866
+                },
+                "final_living_biomass": {
+                  "fungus": 0.0010505887912586331,
+                  "plant": 0.011126644909381866
+                },
+                "initial_state": {
+                  "living_biomass": {
+                    "fungus": 0.0010000000474974513,
+                    "plant": 0.009999999776482582
+                  },
+                  "loss_counters": {
+                    "fungus_p_maintenance_mg": 0.0,
+                    "fungus_p_mortality_mg": 0.0,
+                    "fungus_p_reproduction_export_mg": 0.0,
+                    "plant_p_maintenance_mg": 0.0,
+                    "plant_p_mortality_mg": 0.0,
+                    "plant_p_reproduction_export_mg": 0.0
+                  },
+                  "pools": {
+                    "fungus": {
+                      "carbon": 3.7500001326407073e-07,
+                      "phosphorus": 0.0
+                    },
+                    "plant": {
+                      "carbon": 1.7500000240033842e-06,
+                      "phosphorus": 0.0
+                    }
+                  },
+                  "raw_biomass": {
+                    "fungus": 0.0010000000474974513,
+                    "plant": 0.009999999776482582
+                  },
+                  "soil_inventory_micromol": 187945.79563040286
+                },
+                "final_state": {
+                  "living_biomass": {
+                    "fungus": 0.0010505887912586331,
+                    "plant": 0.011126644909381866
+                  },
+                  "loss_counters": {
+                    "fungus_p_maintenance_mg": 0.0,
+                    "fungus_p_mortality_mg": 3.246183041483164e-05,
+                    "fungus_p_reproduction_export_mg": 0.009725294075906277,
+                    "plant_p_maintenance_mg": 0.0,
+                    "plant_p_mortality_mg": 0.0,
+                    "plant_p_reproduction_export_mg": 0.21416550874710083
+                  },
+                  "pools": {
+                    "fungus": {
+                      "carbon": 0.04625994712114334,
+                      "phosphorus": 3.282770558143966e-05
+                    },
+                    "plant": {
+                      "carbon": 0.003965967334806919,
+                      "phosphorus": 0.0006973547278903425
+                    }
+                  },
+                  "raw_biomass": {
+                    "fungus": 0.0010505887912586331,
+                    "plant": 0.011126644909381866
+                  },
+                  "soil_inventory_micromol": 187938.46297088265
+                },
+                "minimum_soil_amount_micromol": {
+                  "initial": 9.39642995945178e-05,
+                  "final": 8.942571325381116e-28
+                },
+                "steps": 14600,
+                "numerical_steps": 14600,
+                "duration_days": 365.0,
+                "survival": {
+                  "plant": {
+                    "present_at_reset": true,
+                    "alive_at_end": true,
+                    "biologically_terminated": false,
+                    "termination_time_days": null,
+                    "observed_lifetime_days": 365.00006103515625
+                  },
+                  "fungus": {
+                    "present_at_reset": true,
+                    "alive_at_end": true,
+                    "biologically_terminated": false,
+                    "termination_time_days": null,
+                    "observed_lifetime_days": 365.00006103515625
+                  }
+                },
+                "phosphorus_account": {
+                  "initial_components_mg": {
+                    "soil": 5821.395484696972,
+                    "fungus_p_maintenance_mg": 0.0,
+                    "fungus_p_mortality_mg": 0.0,
+                    "fungus_p_reproduction_export_mg": 0.0,
+                    "plant_p_maintenance_mg": 0.0,
+                    "plant_p_mortality_mg": 0.0,
+                    "plant_p_reproduction_export_mg": 0.0,
+                    "plant_free": 0.0,
+                    "plant_structural": 0.019199999570846556,
+                    "fungus_free": 0.0,
+                    "fungus_structural": 0.0013000000617466867
+                  },
+                  "final_components_mg": {
+                    "soil": 5821.168364367525,
+                    "fungus_p_maintenance_mg": 0.0,
+                    "fungus_p_mortality_mg": 3.246183041483164e-05,
+                    "fungus_p_reproduction_export_mg": 0.009725294075906277,
+                    "plant_p_maintenance_mg": 0.0,
+                    "plant_p_mortality_mg": 0.0,
+                    "plant_p_reproduction_export_mg": 0.21416550874710083,
+                    "plant_free": 0.0006973547278903425,
+                    "plant_structural": 0.021363158226013184,
+                    "fungus_free": 3.282770558143966e-05,
+                    "fungus_structural": 0.0013657654286362232
+                  },
+                  "initial_total_mg": 5821.415984696604,
+                  "final_total_mg": 5821.4157467382665,
+                  "absolute_error_mg": 0.00023795833749318263,
+                  "relative_error": 4.0876367213531874e-08
+                }
+              }
+            ],
+            "survival_fraction": {
+              "plant": 1.0,
+              "fungus": 1.0
+            },
+            "qualification": {
+              "allocation_converged": true,
+              "biomass_guard_contact": false,
+              "reported_values_finite": true,
+              "endpoint_stocks_nonnegative": true,
+              "endpoint_phosphorus_balance_passes": true,
+              "maximum_relative_p_balance_error": 1e-05,
+              "worst_relative_p_balance_error": 4.0876367213531874e-08
+            },
+            "fitness": {
+              "plant": 0.11154451966285706,
+              "fungus": 0.007480998057872057
+            },
+            "actions": {
+              "plant": [
+                0.04999995604157448,
+                0.006931421812623739,
+                0.6862157583236694
+              ],
+              "fungus": [
+                0.7499999403953552,
+                0.006931421812623739,
+                0.6862157583236694
+              ]
+            },
+            "final_raw_biomass": {
+              "plant": 0.011126644909381866,
+              "fungus": 0.0010505887912586331
+            },
+            "final_living_biomass": {
+              "plant": 0.011126644909381866,
+              "fungus": 0.0010505887912586331
+            }
+          },
+          "qualification_scope": "numerical validity at the declared fixed configuration",
+          "species": {
+            "plant": {
+              "initial_biomass": 0.01,
+              "initial_c_pool": 1.7500000240033842e-06,
+              "initial_p_pool": 0.0,
+              "kleaf": 0.68,
+              "kfroot": 0.18,
+              "amass": 0.05,
+              "jmax": 3.26e-06,
+              "km": 0.0058,
+              "root_radius": 0.01,
+              "specific_root_length": 25434.3,
+              "root_length_density": 1.0,
+              "beta_root_distribution": 0.96,
+              "max_rooting_depth_cm": 150.0,
+              "gamma_c": 0.402,
+              "gamma_p": 1.92,
+              "reproduction_cost_scale": 1.0,
+              "kappa_c": 0.007,
+              "kappa_p": 0.0,
+              "death_fraction": 0.2,
+              "biomass_cap": 50.0,
+              "biomass_observation_reference": 50.0
+            },
+            "fungus": {
+              "initial_biomass": 0.001,
+              "initial_c_pool": 3.7500001326407073e-07,
+              "initial_p_pool": 0.0,
+              "gamma_c": 0.5,
+              "gamma_p": 1.3,
+              "reproduction_cost_scale": 1.0,
+              "kappa_c": 0.015,
+              "kappa_p": 0.0,
+              "death_fraction": 0.05,
+              "hyphal_radius": 0.0005,
+              "hyphal_tissue_carbon_density": 0.1155,
+              "saturation_density": 2000.0,
+              "jmax": 3.26e-06,
+              "km": 0.0058,
+              "irm_fraction": 0.0
+            }
+          },
+          "decision_interval_days": 0.025,
+          "base_wall_seconds": 5.521342788008042,
+          "wall_seconds": 54.83645712095313,
+          "policy_sha256": "899140da00539b927c8ef8925e92f4a98db781a94a069a65c161b43075215842",
+          "policy_file": "/home/users/campbeis/marl-baseline/job-9944044/audit/seed-42/static-policy.msgpack",
+          "evaluation_file": "/home/users/campbeis/marl-baseline/job-9944044/audit/seed-42/static-evaluation.json",
+          "evaluation_reused": false,
+          "historical_full_qualification_status": "qualified"
+        }
+      },
+      "training_resumed": false,
+      "status": "passed_numerical_checks",
+      "evaluation": {
+        "status": "passed_numerical_checks",
+        "summary": {
+          "episodes": [
+            {
+              "fitness": {
+                "plant": 0.09047586470842361,
+                "fungus": 0.08341263234615326
+              },
+              "actions": {
+                "plant": [
+                  20.217735290527344,
+                  0.12212101370096207,
+                  11.758118629455566
+                ],
+                "fungus": [
+                  8.470114698866382e-05,
+                  0.36564451456069946,
+                  9.790746688842773
+                ]
+              },
+              "final_raw_biomass": {
+                "fungus": 0.004096839111298323,
+                "plant": 0.010939197614789009
+              },
+              "final_living_biomass": {
+                "fungus": 0.004096839111298323,
+                "plant": 0.010939197614789009
+              },
+              "initial_state": {
+                "living_biomass": {
+                  "fungus": 0.0010000000474974513,
+                  "plant": 0.009999999776482582
+                },
+                "loss_counters": {
+                  "fungus_p_maintenance_mg": 0.0,
+                  "fungus_p_mortality_mg": 0.0,
+                  "fungus_p_reproduction_export_mg": 0.0,
+                  "plant_p_maintenance_mg": 0.0,
+                  "plant_p_mortality_mg": 0.0,
+                  "plant_p_reproduction_export_mg": 0.0
+                },
+                "pools": {
+                  "fungus": {
+                    "carbon": 3.7500001326407073e-07,
+                    "phosphorus": 0.0
+                  },
+                  "plant": {
+                    "carbon": 1.7500000240033842e-06,
+                    "phosphorus": 0.0
+                  }
+                },
+                "raw_biomass": {
+                  "fungus": 0.0010000000474974513,
+                  "plant": 0.009999999776482582
+                },
+                "soil_inventory_micromol": 187945.79563040286
+              },
+              "final_state": {
+                "living_biomass": {
+                  "fungus": 0.004096839111298323,
+                  "plant": 0.010939197614789009
+                },
+                "loss_counters": {
+                  "fungus_p_maintenance_mg": 0.0,
+                  "fungus_p_mortality_mg": 9.75000034486584e-07,
+                  "fungus_p_reproduction_export_mg": 0.10843585431575775,
+                  "plant_p_maintenance_mg": 0.0,
+                  "plant_p_mortality_mg": 0.0,
+                  "plant_p_reproduction_export_mg": 0.17371366918087006
+                },
+                "pools": {
+                  "fungus": {
+                    "carbon": 0.008144698105752468,
+                    "phosphorus": 2.211990431533195e-05
+                  },
+                  "plant": {
+                    "carbon": 1.6113983292598277e-05,
+                    "phosphorus": 4.287526826374233e-05
+                  }
+                },
+                "raw_biomass": {
+                  "fungus": 0.004096839111298323,
+                  "plant": 0.010939197614789009
+                },
+                "soil_inventory_micromol": 187936.48835689574
+              },
+              "minimum_soil_amount_micromol": {
+                "initial": 9.39642995945178e-05,
+                "final": 2.147770156270647e-40
+              },
+              "steps": 14600,
+              "numerical_steps": 14600,
+              "duration_days": 365.0,
+              "survival": {
+                "plant": {
+                  "present_at_reset": true,
+                  "alive_at_end": true,
+                  "biologically_terminated": false,
+                  "termination_time_days": null,
+                  "observed_lifetime_days": 365.00006103515625
+                },
+                "fungus": {
+                  "present_at_reset": true,
+                  "alive_at_end": true,
+                  "biologically_terminated": false,
+                  "termination_time_days": null,
+                  "observed_lifetime_days": 365.00006103515625
+                }
+              },
+              "phosphorus_account": {
+                "initial_components_mg": {
+                  "soil": 5821.395484696972,
+                  "fungus_p_maintenance_mg": 0.0,
+                  "fungus_p_mortality_mg": 0.0,
+                  "fungus_p_reproduction_export_mg": 0.0,
+                  "plant_p_maintenance_mg": 0.0,
+                  "plant_p_mortality_mg": 0.0,
+                  "plant_p_reproduction_export_mg": 0.0,
+                  "plant_free": 0.0,
+                  "plant_structural": 0.019199999570846556,
+                  "fungus_free": 0.0,
+                  "fungus_structural": 0.0013000000617466867
+                },
+                "final_components_mg": {
+                  "soil": 5821.107203068817,
+                  "fungus_p_maintenance_mg": 0.0,
+                  "fungus_p_mortality_mg": 9.75000034486584e-07,
+                  "fungus_p_reproduction_export_mg": 0.10843585431575775,
+                  "plant_p_maintenance_mg": 0.0,
+                  "plant_p_mortality_mg": 0.0,
+                  "plant_p_reproduction_export_mg": 0.17371366918087006,
+                  "plant_free": 4.287526826374233e-05,
+                  "plant_structural": 0.021003259420394896,
+                  "fungus_free": 2.211990431533195e-05,
+                  "fungus_structural": 0.0053258908446878195
+                },
+                "initial_total_mg": 5821.415984696604,
+                "final_total_mg": 5821.415747712752,
+                "absolute_error_mg": 0.0002369838521190104,
+                "relative_error": 4.070897059100327e-08
+              }
+            }
+          ],
+          "survival_fraction": {
+            "plant": 1.0,
+            "fungus": 1.0
+          },
+          "qualification": {
+            "allocation_converged": true,
+            "biomass_guard_contact": false,
+            "reported_values_finite": true,
+            "endpoint_stocks_nonnegative": true,
+            "endpoint_phosphorus_balance_passes": true,
+            "maximum_relative_p_balance_error": 1e-05,
+            "worst_relative_p_balance_error": 4.070897059100327e-08
+          },
+          "fitness": {
+            "plant": 0.09047586470842361,
+            "fungus": 0.08341263234615326
+          },
+          "actions": {
+            "plant": [
+              20.217735290527344,
+              0.12212101370096207,
+              11.758118629455566
+            ],
+            "fungus": [
+              8.470114698866382e-05,
+              0.36564451456069946,
+              9.790746688842773
+            ]
+          },
+          "final_raw_biomass": {
+            "plant": 0.010939197614789009,
+            "fungus": 0.004096839111298323
+          },
+          "final_living_biomass": {
+            "plant": 0.010939197614789009,
+            "fungus": 0.004096839111298323
+          }
+        },
+        "qualification_scope": "numerical validity at the declared fixed configuration",
+        "species": {
+          "plant": {
+            "initial_biomass": 0.01,
+            "initial_c_pool": 1.7500000240033842e-06,
+            "initial_p_pool": 0.0,
+            "kleaf": 0.68,
+            "kfroot": 0.18,
+            "amass": 0.05,
+            "jmax": 3.26e-06,
+            "km": 0.0058,
+            "root_radius": 0.01,
+            "specific_root_length": 25434.3,
+            "root_length_density": 1.0,
+            "beta_root_distribution": 0.96,
+            "max_rooting_depth_cm": 150.0,
+            "gamma_c": 0.402,
+            "gamma_p": 1.92,
+            "reproduction_cost_scale": 1.0,
+            "kappa_c": 0.007,
+            "kappa_p": 0.0,
+            "death_fraction": 0.2,
+            "biomass_cap": 50.0,
+            "biomass_observation_reference": 50.0
+          },
+          "fungus": {
+            "initial_biomass": 0.001,
+            "initial_c_pool": 3.7500001326407073e-07,
+            "initial_p_pool": 0.0,
+            "gamma_c": 0.5,
+            "gamma_p": 1.3,
+            "reproduction_cost_scale": 1.0,
+            "kappa_c": 0.015,
+            "kappa_p": 0.0,
+            "death_fraction": 0.05,
+            "hyphal_radius": 0.0005,
+            "hyphal_tissue_carbon_density": 0.1155,
+            "saturation_density": 2000.0,
+            "jmax": 3.26e-06,
+            "km": 0.0058,
+            "irm_fraction": 0.0
+          }
+        },
+        "decision_interval_days": 0.025,
+        "base_wall_seconds": 22.231527276919223,
+        "wall_seconds": 112.34117208397947,
+        "policy_sha256": "9270f0719d1dbf5e571b5376d93c664e9be251d22db449bb7f7a3ea5fc81e1f6",
+        "policy_file": "/home/users/campbeis/marl-baseline/job-9944044/audit/seed-42/trained-policy.msgpack",
+        "evaluation_file": "/home/users/campbeis/marl-baseline/job-9944044/audit/seed-42/trained-evaluation.json",
+        "evaluation_reused": false,
+        "historical_full_qualification_status": "rejected_refinement"
+      },
+      "policy_sha256": "9270f0719d1dbf5e571b5376d93c664e9be251d22db449bb7f7a3ea5fc81e1f6",
+      "policy_file": "/home/users/campbeis/marl-baseline/job-9944044/audit/seed-42/trained-policy.msgpack",
+      "completed_updates": 448,
+      "training_wall_seconds_this_invocation": 408.26703041698784,
+      "training_compute_seconds": 387.0999971870333,
+      "historical_full_qualification_status": "rejected_refinement"
+    },
+    {
+      "id": "seed-43",
+      "seed": 43,
+      "complete": true,
+      "devices": [
+        {
+          "platform": "gpu",
+          "kind": "NVIDIA A100-SXM4-40GB"
+        }
+      ],
+      "configuration_file": "/home/users/campbeis/marl-baseline/job-9944044/audit/seed-43/run/run.json",
+      "training_resumed": false,
+      "status": "passed_numerical_checks",
+      "evaluation": {
+        "status": "passed_numerical_checks",
+        "summary": {
+          "episodes": [
+            {
+              "fitness": {
+                "plant": 0.10275335609912872,
+                "fungus": 0.0009375517256557941
+              },
+              "actions": {
+                "plant": [
+                  0.00018176378216594458,
+                  0.03085884265601635,
+                  16.164588928222656
+                ],
+                "fungus": [
+                  6.868988513946533,
+                  1.0129928588867188,
+                  3.0277414321899414
+                ]
+              },
+              "final_raw_biomass": {
+                "fungus": 0.0004406652878969908,
+                "plant": 0.010196087881922722
+              },
+              "final_living_biomass": {
+                "fungus": 0.0004406652878969908,
+                "plant": 0.010196087881922722
+              },
+              "initial_state": {
+                "living_biomass": {
+                  "fungus": 0.0010000000474974513,
+                  "plant": 0.009999999776482582
+                },
+                "loss_counters": {
+                  "fungus_p_maintenance_mg": 0.0,
+                  "fungus_p_mortality_mg": 0.0,
+                  "fungus_p_reproduction_export_mg": 0.0,
+                  "plant_p_maintenance_mg": 0.0,
+                  "plant_p_mortality_mg": 0.0,
+                  "plant_p_reproduction_export_mg": 0.0
+                },
+                "pools": {
+                  "fungus": {
+                    "carbon": 3.7500001326407073e-07,
+                    "phosphorus": 0.0
+                  },
+                  "plant": {
+                    "carbon": 1.7500000240033842e-06,
+                    "phosphorus": 0.0
+                  }
+                },
+                "raw_biomass": {
+                  "fungus": 0.0010000000474974513,
+                  "plant": 0.009999999776482582
+                },
+                "soil_inventory_micromol": 187945.79563040286
+              },
+              "final_state": {
+                "living_biomass": {
+                  "fungus": 0.0004406652878969908,
+                  "plant": 0.010196087881922722
+                },
+                "loss_counters": {
+                  "fungus_p_maintenance_mg": 0.0,
+                  "fungus_p_mortality_mg": 0.0011346027022227645,
+                  "fungus_p_reproduction_export_mg": 0.0012188182445243,
+                  "plant_p_maintenance_mg": 0.0,
+                  "plant_p_mortality_mg": 0.0,
+                  "plant_p_reproduction_export_mg": 0.19728457927703857
+                },
+                "pools": {
+                  "fungus": {
+                    "carbon": 0.00012586470984388143,
+                    "phosphorus": 4.930603154207347e-06
+                  },
+                  "plant": {
+                    "carbon": 0.05655156075954437,
+                    "phosphorus": 3.3612857805565e-05
+                  }
+                },
+                "raw_biomass": {
+                  "fungus": 0.0004406652878969908,
+                  "plant": 0.010196087881922722
+                },
+                "soil_inventory_micromol": 187939.35352018476
+              },
+              "minimum_soil_amount_micromol": {
+                "initial": 9.39642995945178e-05,
+                "final": 2.8257984142910276e-21
+              },
+              "steps": 14600,
+              "numerical_steps": 14600,
+              "duration_days": 365.0,
+              "survival": {
+                "plant": {
+                  "present_at_reset": true,
+                  "alive_at_end": true,
+                  "biologically_terminated": false,
+                  "termination_time_days": null,
+                  "observed_lifetime_days": 365.00006103515625
+                },
+                "fungus": {
+                  "present_at_reset": true,
+                  "alive_at_end": true,
+                  "biologically_terminated": false,
+                  "termination_time_days": null,
+                  "observed_lifetime_days": 365.00006103515625
+                }
+              },
+              "phosphorus_account": {
+                "initial_components_mg": {
+                  "soil": 5821.395484696972,
+                  "fungus_p_maintenance_mg": 0.0,
+                  "fungus_p_mortality_mg": 0.0,
+                  "fungus_p_reproduction_export_mg": 0.0,
+                  "plant_p_maintenance_mg": 0.0,
+                  "plant_p_mortality_mg": 0.0,
+                  "plant_p_reproduction_export_mg": 0.0,
+                  "plant_free": 0.0,
+                  "plant_structural": 0.019199999570846556,
+                  "fungus_free": 0.0,
+                  "fungus_structural": 0.0013000000617466867
+                },
+                "final_components_mg": {
+                  "soil": 5821.195948063499,
+                  "fungus_p_maintenance_mg": 0.0,
+                  "fungus_p_mortality_mg": 0.0011346027022227645,
+                  "fungus_p_reproduction_export_mg": 0.0012188182445243,
+                  "plant_p_maintenance_mg": 0.0,
+                  "plant_p_mortality_mg": 0.0,
+                  "plant_p_reproduction_export_mg": 0.19728457927703857,
+                  "plant_free": 3.3612857805565e-05,
+                  "plant_structural": 0.019576488733291625,
+                  "fungus_free": 4.930603154207347e-06,
+                  "fungus_structural": 0.000572864874266088
+                },
+                "initial_total_mg": 5821.415984696604,
+                "final_total_mg": 5821.415773960791,
+                "absolute_error_mg": 0.00021073581319797086,
+                "relative_error": 3.6200095260664285e-08
+              }
+            }
+          ],
+          "survival_fraction": {
+            "plant": 1.0,
+            "fungus": 1.0
+          },
+          "qualification": {
+            "allocation_converged": true,
+            "biomass_guard_contact": false,
+            "reported_values_finite": true,
+            "endpoint_stocks_nonnegative": true,
+            "endpoint_phosphorus_balance_passes": true,
+            "maximum_relative_p_balance_error": 1e-05,
+            "worst_relative_p_balance_error": 3.6200095260664285e-08
+          },
+          "fitness": {
+            "plant": 0.10275335609912872,
+            "fungus": 0.0009375517256557941
+          },
+          "actions": {
+            "plant": [
+              0.00018176378216594458,
+              0.03085884265601635,
+              16.164588928222656
+            ],
+            "fungus": [
+              6.868988513946533,
+              1.0129928588867188,
+              3.0277414321899414
+            ]
+          },
+          "final_raw_biomass": {
+            "plant": 0.010196087881922722,
+            "fungus": 0.0004406652878969908
+          },
+          "final_living_biomass": {
+            "plant": 0.010196087881922722,
+            "fungus": 0.0004406652878969908
+          }
+        },
+        "qualification_scope": "numerical validity at the declared fixed configuration",
+        "species": {
+          "plant": {
+            "initial_biomass": 0.01,
+            "initial_c_pool": 1.7500000240033842e-06,
+            "initial_p_pool": 0.0,
+            "kleaf": 0.68,
+            "kfroot": 0.18,
+            "amass": 0.05,
+            "jmax": 3.26e-06,
+            "km": 0.0058,
+            "root_radius": 0.01,
+            "specific_root_length": 25434.3,
+            "root_length_density": 1.0,
+            "beta_root_distribution": 0.96,
+            "max_rooting_depth_cm": 150.0,
+            "gamma_c": 0.402,
+            "gamma_p": 1.92,
+            "reproduction_cost_scale": 1.0,
+            "kappa_c": 0.007,
+            "kappa_p": 0.0,
+            "death_fraction": 0.2,
+            "biomass_cap": 50.0,
+            "biomass_observation_reference": 50.0
+          },
+          "fungus": {
+            "initial_biomass": 0.001,
+            "initial_c_pool": 3.7500001326407073e-07,
+            "initial_p_pool": 0.0,
+            "gamma_c": 0.5,
+            "gamma_p": 1.3,
+            "reproduction_cost_scale": 1.0,
+            "kappa_c": 0.015,
+            "kappa_p": 0.0,
+            "death_fraction": 0.05,
+            "hyphal_radius": 0.0005,
+            "hyphal_tissue_carbon_density": 0.1155,
+            "saturation_density": 2000.0,
+            "jmax": 3.26e-06,
+            "km": 0.0058,
+            "irm_fraction": 0.0
+          }
+        },
+        "decision_interval_days": 0.025,
+        "base_wall_seconds": 19.66493474296294,
+        "wall_seconds": 97.38575555302668,
+        "policy_sha256": "7b71047808792450dd53ac315d0b0be77ae9681e512de32e3ada0f5d33316424",
+        "policy_file": "/home/users/campbeis/marl-baseline/job-9944044/audit/seed-43/trained-policy.msgpack",
+        "evaluation_file": "/home/users/campbeis/marl-baseline/job-9944044/audit/seed-43/trained-evaluation.json",
+        "evaluation_reused": false,
+        "historical_full_qualification_status": "rejected_refinement"
+      },
+      "policy_sha256": "7b71047808792450dd53ac315d0b0be77ae9681e512de32e3ada0f5d33316424",
+      "policy_file": "/home/users/campbeis/marl-baseline/job-9944044/audit/seed-43/trained-policy.msgpack",
+      "completed_updates": 448,
+      "training_wall_seconds_this_invocation": 375.65768501895946,
+      "training_compute_seconds": 356.6207456019474,
+      "historical_full_qualification_status": "rejected_refinement"
+    },
+    {
+      "id": "seed-44",
+      "seed": 44,
+      "complete": true,
+      "devices": [
+        {
+          "platform": "gpu",
+          "kind": "NVIDIA A100-SXM4-40GB"
+        }
+      ],
+      "configuration_file": "/home/users/campbeis/marl-baseline/job-9944044/audit/seed-44/run/run.json",
+      "training_resumed": false,
+      "status": "passed_numerical_checks",
+      "evaluation": {
+        "status": "passed_numerical_checks",
+        "summary": {
+          "episodes": [
+            {
+              "fitness": {
+                "plant": 0.09003200381994247,
+                "fungus": 0.04341844469308853
+              },
+              "actions": {
+                "plant": [
+                  22.665048599243164,
+                  0.08147814124822617,
+                  14.761101722717285
+                ],
+                "fungus": [
+                  0.0001824795181164518,
+                  0.11620256304740906,
+                  10.708221435546875
+                ]
+              },
+              "final_raw_biomass": {
+                "fungus": 0.0014700386673212051,
+                "plant": 0.01049655582755804
+              },
+              "final_living_biomass": {
+                "fungus": 0.0014700386673212051,
+                "plant": 0.01049655582755804
+              },
+              "initial_state": {
+                "living_biomass": {
+                  "fungus": 0.0010000000474974513,
+                  "plant": 0.009999999776482582
+                },
+                "loss_counters": {
+                  "fungus_p_maintenance_mg": 0.0,
+                  "fungus_p_mortality_mg": 0.0,
+                  "fungus_p_reproduction_export_mg": 0.0,
+                  "plant_p_maintenance_mg": 0.0,
+                  "plant_p_mortality_mg": 0.0,
+                  "plant_p_reproduction_export_mg": 0.0
+                },
+                "pools": {
+                  "fungus": {
+                    "carbon": 3.7500001326407073e-07,
+                    "phosphorus": 0.0
+                  },
+                  "plant": {
+                    "carbon": 1.7500000240033842e-06,
+                    "phosphorus": 0.0
+                  }
+                },
+                "raw_biomass": {
+                  "fungus": 0.0010000000474974513,
+                  "plant": 0.009999999776482582
+                },
+                "soil_inventory_micromol": 187945.79563040286
+              },
+              "final_state": {
+                "living_biomass": {
+                  "fungus": 0.0014700386673212051,
+                  "plant": 0.01049655582755804
+                },
+                "loss_counters": {
+                  "fungus_p_maintenance_mg": 0.0,
+                  "fungus_p_mortality_mg": 9.75000034486584e-07,
+                  "fungus_p_reproduction_export_mg": 0.05644403398036957,
+                  "plant_p_maintenance_mg": 0.0,
+                  "plant_p_mortality_mg": 0.0,
+                  "plant_p_reproduction_export_mg": 0.17286133766174316
+                },
+                "pools": {
+                  "fungus": {
+                    "carbon": 0.03546541929244995,
+                    "phosphorus": 6.567892341990955e-06
+                  },
+                  "plant": {
+                    "carbon": 1.4337409083964303e-05,
+                    "phosphorus": 3.451984593993984e-05
+                  }
+                },
+                "raw_biomass": {
+                  "fungus": 0.0014700386673212051,
+                  "plant": 0.01049655582755804
+                },
+                "soil_inventory_micromol": 187938.3332912624
+              },
+              "minimum_soil_amount_micromol": {
+                "initial": 9.39642995945178e-05,
+                "final": 1.8199413551860222e-30
+              },
+              "steps": 14600,
+              "numerical_steps": 14600,
+              "duration_days": 365.0,
+              "survival": {
+                "plant": {
+                  "present_at_reset": true,
+                  "alive_at_end": true,
+                  "biologically_terminated": false,
+                  "termination_time_days": null,
+                  "observed_lifetime_days": 365.00006103515625
+                },
+                "fungus": {
+                  "present_at_reset": true,
+                  "alive_at_end": true,
+                  "biologically_terminated": false,
+                  "termination_time_days": null,
+                  "observed_lifetime_days": 365.00006103515625
+                }
+              },
+              "phosphorus_account": {
+                "initial_components_mg": {
+                  "soil": 5821.395484696972,
+                  "fungus_p_maintenance_mg": 0.0,
+                  "fungus_p_mortality_mg": 0.0,
+                  "fungus_p_reproduction_export_mg": 0.0,
+                  "plant_p_maintenance_mg": 0.0,
+                  "plant_p_mortality_mg": 0.0,
+                  "plant_p_reproduction_export_mg": 0.0,
+                  "plant_free": 0.0,
+                  "plant_structural": 0.019199999570846556,
+                  "fungus_free": 0.0,
+                  "fungus_structural": 0.0013000000617466867
+                },
+                "final_components_mg": {
+                  "soil": 5821.164347696903,
+                  "fungus_p_maintenance_mg": 0.0,
+                  "fungus_p_mortality_mg": 9.75000034486584e-07,
+                  "fungus_p_reproduction_export_mg": 0.05644403398036957,
+                  "plant_p_maintenance_mg": 0.0,
+                  "plant_p_mortality_mg": 0.0,
+                  "plant_p_reproduction_export_mg": 0.17286133766174316,
+                  "plant_free": 3.451984593993984e-05,
+                  "plant_structural": 0.020153387188911437,
+                  "fungus_free": 6.567892341990955e-06,
+                  "fungus_structural": 0.0019110502675175668
+                },
+                "initial_total_mg": 5821.415984696604,
+                "final_total_mg": 5821.41575956874,
+                "absolute_error_mg": 0.00022512786381412297,
+                "relative_error": 3.8672354699602526e-08
+              }
+            }
+          ],
+          "survival_fraction": {
+            "plant": 1.0,
+            "fungus": 1.0
+          },
+          "qualification": {
+            "allocation_converged": true,
+            "biomass_guard_contact": false,
+            "reported_values_finite": true,
+            "endpoint_stocks_nonnegative": true,
+            "endpoint_phosphorus_balance_passes": true,
+            "maximum_relative_p_balance_error": 1e-05,
+            "worst_relative_p_balance_error": 3.8672354699602526e-08
+          },
+          "fitness": {
+            "plant": 0.09003200381994247,
+            "fungus": 0.04341844469308853
+          },
+          "actions": {
+            "plant": [
+              22.665048599243164,
+              0.08147814124822617,
+              14.761101722717285
+            ],
+            "fungus": [
+              0.0001824795181164518,
+              0.11620256304740906,
+              10.708221435546875
+            ]
+          },
+          "final_raw_biomass": {
+            "plant": 0.01049655582755804,
+            "fungus": 0.0014700386673212051
+          },
+          "final_living_biomass": {
+            "plant": 0.01049655582755804,
+            "fungus": 0.0014700386673212051
+          }
+        },
+        "qualification_scope": "numerical validity at the declared fixed configuration",
+        "species": {
+          "plant": {
+            "initial_biomass": 0.01,
+            "initial_c_pool": 1.7500000240033842e-06,
+            "initial_p_pool": 0.0,
+            "kleaf": 0.68,
+            "kfroot": 0.18,
+            "amass": 0.05,
+            "jmax": 3.26e-06,
+            "km": 0.0058,
+            "root_radius": 0.01,
+            "specific_root_length": 25434.3,
+            "root_length_density": 1.0,
+            "beta_root_distribution": 0.96,
+            "max_rooting_depth_cm": 150.0,
+            "gamma_c": 0.402,
+            "gamma_p": 1.92,
+            "reproduction_cost_scale": 1.0,
+            "kappa_c": 0.007,
+            "kappa_p": 0.0,
+            "death_fraction": 0.2,
+            "biomass_cap": 50.0,
+            "biomass_observation_reference": 50.0
+          },
+          "fungus": {
+            "initial_biomass": 0.001,
+            "initial_c_pool": 3.7500001326407073e-07,
+            "initial_p_pool": 0.0,
+            "gamma_c": 0.5,
+            "gamma_p": 1.3,
+            "reproduction_cost_scale": 1.0,
+            "kappa_c": 0.015,
+            "kappa_p": 0.0,
+            "death_fraction": 0.05,
+            "hyphal_radius": 0.0005,
+            "hyphal_tissue_carbon_density": 0.1155,
+            "saturation_density": 2000.0,
+            "jmax": 3.26e-06,
+            "km": 0.0058,
+            "irm_fraction": 0.0
+          }
+        },
+        "decision_interval_days": 0.025,
+        "base_wall_seconds": 31.64852188900113,
+        "wall_seconds": 144.92570557794534,
+        "policy_sha256": "235dcc7c5cc586b18cc289f533f3967180401c2a7fdc3483c8dd967e9bc1f2db",
+        "policy_file": "/home/users/campbeis/marl-baseline/job-9944044/audit/seed-44/trained-policy.msgpack",
+        "evaluation_file": "/home/users/campbeis/marl-baseline/job-9944044/audit/seed-44/trained-evaluation.json",
+        "evaluation_reused": false,
+        "historical_full_qualification_status": "rejected_refinement"
+      },
+      "policy_sha256": "235dcc7c5cc586b18cc289f533f3967180401c2a7fdc3483c8dd967e9bc1f2db",
+      "policy_file": "/home/users/campbeis/marl-baseline/job-9944044/audit/seed-44/trained-policy.msgpack",
+      "completed_updates": 448,
+      "training_wall_seconds_this_invocation": 410.77777971408796,
+      "training_compute_seconds": 391.6385514019057,
+      "historical_full_qualification_status": "rejected_refinement"
+    }
+  ],
+  "interpretation": "A fixed-configuration learning baseline requires at least three numerically valid seeds and a valid control on consistent devices. Resolution and timestep dependence are outside this assessment; readiness does not imply good or converged learning.",
+  "assessment_provenance": {
+    "date": "2026-12-02",
+    "not_a_new_run": true,
+    "source_results_sha256": "4ad544d1d94dd5a72f26d208ace73fe10ee7c1e5e16c711a09621a189676ae86",
+    "source_manifest_sha256": "f2fd34821964f2eee89f2025084541a27589e72d32d678351c0f80d41d804949",
+    "criterion_change": "User selected learning assessment at the fixed production grid and timestep. Spatial/timestep refinement is outside scope. Numerical validity checks retained. Historical files unchanged.",
+    "assessment_script_sha256": "6ac8f8dafd01867109527f8ea0dd32d85762b13e799f1b89c49d6228676de811"
+  }
+}

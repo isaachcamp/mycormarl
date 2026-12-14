@@ -102,7 +102,9 @@ def test_batch_wrapper_saves_outputs_and_propagates_failures(tmp_path, device, a
                 assert manifest['identity']['configuration']['ppo']['FINITE_HORIZON_RETURNS']
                 assert manifest['identity']['configuration']['chunk_updates']==256
                 assert manifest['identity']['configuration']['ppo']['TOTAL_TIMESTEPS']==1835008
-                assert not manifest['identity']['configuration']['skip_refinement']
+                assert manifest['identity']['configuration']['evaluation_scope']=='fixed_configuration_numerical_validity'
+                assert '--evaluation-scope' in runtime['audit_arguments']
+                assert 'relative_refinement_tolerance' not in manifest['identity']['configuration']
             if profile == 'chunks':
                 assert {c['chunk_updates'] for c in manifest['cases']} == {128,256,448}
                 assert all(c['num_envs'] == 32 and c['num_steps'] == 128

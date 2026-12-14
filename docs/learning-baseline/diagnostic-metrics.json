@@ -1,0 +1,207 @@
+{
+  "purpose": "Diagnostic analysis of a rejected study; not accepted pooled baseline statistics",
+  "seeds": [
+    {
+      "seed": 42,
+      "status": "rejected_refinement",
+      "fitness": {
+        "plant": 0.09047586470842361,
+        "fungus": 0.08341263234615326
+      },
+      "fitness_relative_to_static": {
+        "plant": 0.8111188696843791,
+        "fungus": 11.149933698803778
+      },
+      "final_biomass": {
+        "plant": 0.010939197614789009,
+        "fungus": 0.004096839111298323
+      },
+      "final_pools": {
+        "fungus": {
+          "carbon": 0.008144698105752468,
+          "phosphorus": 2.211990431533195e-05
+        },
+        "plant": {
+          "carbon": 1.6113983292598277e-05,
+          "phosphorus": 4.287526826374233e-05
+        }
+      },
+      "training_wall_seconds": 408.26703041698784,
+      "evaluation_wall_seconds": 112.34117208397947,
+      "refinements": {
+        "space": {
+          "passes": true,
+          "maximum_percent_change": 3.7398814803269627,
+          "fitness_percent_change": {
+            "plant": 0.008573246989233781,
+            "fungus": 0.6484029512744834
+          },
+          "failed_metrics_percent": {}
+        },
+        "time": {
+          "passes": false,
+          "maximum_percent_change": 23.55407313238565,
+          "fitness_percent_change": {
+            "plant": 0.00944451745350119,
+            "fungus": 0.01805764084691943
+          },
+          "failed_metrics_percent": {
+            "episode-0/plant_carbon_pool": 23.55407313238565,
+            "episode-0/plant_phosphorus_pool": 7.328523820530096,
+            "episode-0/fungus_phosphorus_pool": 6.207367211380028
+          }
+        },
+        "space_time": {
+          "passes": false,
+          "maximum_percent_change": 23.54953260757083,
+          "fitness_percent_change": {
+            "plant": 0.0002882200354098901,
+            "fungus": 0.63533874935347
+          },
+          "failed_metrics_percent": {
+            "episode-0/plant_carbon_pool": 23.54953260757083,
+            "episode-0/plant_phosphorus_pool": 7.328836597573963,
+            "episode-0/fungus_phosphorus_pool": 5.856592519600218
+          }
+        }
+      }
+    },
+    {
+      "seed": 43,
+      "status": "rejected_refinement",
+      "fitness": {
+        "plant": 0.10275335609912872,
+        "fungus": 0.0009375517256557941
+      },
+      "fitness_relative_to_static": {
+        "plant": 0.921186952166726,
+        "fungus": 0.12532441773183367
+      },
+      "final_biomass": {
+        "plant": 0.010196087881922722,
+        "fungus": 0.0004406652878969908
+      },
+      "final_pools": {
+        "fungus": {
+          "carbon": 0.00012586470984388143,
+          "phosphorus": 4.930603154207347e-06
+        },
+        "plant": {
+          "carbon": 0.05655156075954437,
+          "phosphorus": 3.3612857805565e-05
+        }
+      },
+      "training_wall_seconds": 375.65768501895946,
+      "evaluation_wall_seconds": 97.38575555302668,
+      "refinements": {
+        "space": {
+          "passes": true,
+          "maximum_percent_change": 4.721190172576522,
+          "fitness_percent_change": {
+            "plant": 0.08425430081557582,
+            "fungus": 0.7479119238822666
+          },
+          "failed_metrics_percent": {}
+        },
+        "time": {
+          "passes": false,
+          "maximum_percent_change": 23.087581973173734,
+          "fitness_percent_change": {
+            "plant": 0.021487157798526144,
+            "fungus": 1.5353609477048569
+          },
+          "failed_metrics_percent": {
+            "episode-0/plant_phosphorus_pool": 9.410561728698413,
+            "episode-0/fungus_carbon_pool": 23.087581973173734,
+            "episode-0/fungus_phosphorus_pool": 5.839524504033611
+          }
+        },
+        "space_time": {
+          "passes": false,
+          "maximum_percent_change": 15.596125758422088,
+          "fitness_percent_change": {
+            "plant": 0.06450240422009701,
+            "fungus": 0.7620006883254653
+          },
+          "failed_metrics_percent": {
+            "episode-0/plant_phosphorus_pool": 9.47526370468109,
+            "episode-0/fungus_carbon_pool": 15.596125758422088,
+            "episode-0/fungus_phosphorus_pool": 6.657318278198007
+          }
+        }
+      }
+    },
+    {
+      "seed": 44,
+      "status": "rejected_refinement",
+      "fitness": {
+        "plant": 0.09003200381994247,
+        "fungus": 0.04341844469308853
+      },
+      "fitness_relative_to_static": {
+        "plant": 0.8071396433644962,
+        "fungus": 5.803830499247416
+      },
+      "final_biomass": {
+        "plant": 0.01049655582755804,
+        "fungus": 0.0014700386673212051
+      },
+      "final_pools": {
+        "fungus": {
+          "carbon": 0.03546541929244995,
+          "phosphorus": 6.567892341990955e-06
+        },
+        "plant": {
+          "carbon": 1.4337409083964303e-05,
+          "phosphorus": 3.451984593993984e-05
+        }
+      },
+      "training_wall_seconds": 410.77777971408796,
+      "evaluation_wall_seconds": 144.92570557794534,
+      "refinements": {
+        "space": {
+          "passes": true,
+          "maximum_percent_change": 0.5350113076603124,
+          "fitness_percent_change": {
+            "plant": 0.006794630834713364,
+            "fungus": 0.5350113076603124
+          },
+          "failed_metrics_percent": {}
+        },
+        "time": {
+          "passes": false,
+          "maximum_percent_change": 26.32482355639344,
+          "fitness_percent_change": {
+            "plant": 0.012684701835864428,
+            "fungus": 0.04000098115614157
+          },
+          "failed_metrics_percent": {
+            "episode-0/plant_carbon_pool": 26.32482355639344,
+            "episode-0/plant_phosphorus_pool": 9.215385502539624,
+            "episode-0/fungus_phosphorus_pool": 6.758740344334583
+          }
+        },
+        "space_time": {
+          "passes": false,
+          "maximum_percent_change": 26.322697773619414,
+          "fitness_percent_change": {
+            "plant": 0.005171907588189713,
+            "fungus": 0.4983940158227166
+          },
+          "failed_metrics_percent": {
+            "episode-0/plant_carbon_pool": 26.322697773619414,
+            "episode-0/plant_phosphorus_pool": 9.222287245014476,
+            "episode-0/fungus_phosphorus_pool": 6.3283132417030235
+          }
+        }
+      }
+    }
+  ],
+  "static_control_fitness": {
+    "plant": 0.11154451966285706,
+    "fungus": 0.007480998057872057
+  },
+  "total_training_seconds": 1194.7024951500352,
+  "total_reported_evaluation_seconds": 419.28556055692025,
+  "input_source_revision": "ec24228fb54dc454579e7801bc6b59d080bab0a7"
+}
