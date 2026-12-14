@@ -1,0 +1,125 @@
+{
+  "results_sha256": "8a45b7a8b27c745dcff7ce966707ceb0bceae48174629bf34d969561cd82a0e3",
+  "paired_results": [
+    {
+      "seed": 42,
+      "plant": {
+        "current": 0.05511510744690895,
+        "history": 0.055000707507133484,
+        "change": -0.00011439993977546692,
+        "percent_change": -0.2075654844466479
+      },
+      "fungus": {
+        "current": 0.009010078385472298,
+        "history": 0.00877153966575861,
+        "change": -0.0002385387197136879,
+        "percent_change": -2.6474655325785412
+      }
+    },
+    {
+      "seed": 43,
+      "plant": {
+        "current": 0.05568308383226395,
+        "history": 0.05564896762371063,
+        "change": -0.00003411620855331421,
+        "percent_change": -0.061268532928393515
+      },
+      "fungus": {
+        "current": 0.01114051602780819,
+        "history": 0.011489984579384327,
+        "change": 0.00034946855157613754,
+        "percent_change": 3.1369152982125614
+      }
+    },
+    {
+      "seed": 44,
+      "plant": {
+        "current": 0.05182516947388649,
+        "history": 0.05200592428445816,
+        "change": 0.00018075481057167053,
+        "percent_change": 0.3487780404900498
+      },
+      "fungus": {
+        "current": 0.007808597292751074,
+        "history": 0.007793177850544453,
+        "change": -0.00001541944220662117,
+        "percent_change": -0.1974675044509655
+      }
+    }
+  ],
+  "organisms": {
+    "plant": {
+      "current_mean": 0.05420778691768646,
+      "current_sample_sd": 0.0020828583019987623,
+      "history_mean": 0.05421853313843409,
+      "history_sample_sd": 0.0019433961897167725,
+      "paired_mean_change": 0.000010746220747629801,
+      "paired_sample_sd": 0.0001526058971180567,
+      "percent_change_of_means": 0.01982412741539097,
+      "improved_seeds": 1,
+      "per_seed_percent_changes": [
+        -0.2075654844466479,
+        -0.061268532928393515,
+        0.3487780404900498
+      ]
+    },
+    "fungus": {
+      "current_mean": 0.009319730568677187,
+      "current_sample_sd": 0.0016874045069807115,
+      "history_mean": 0.00935156736522913,
+      "history_sample_sd": 0.0019154422718301225,
+      "paired_mean_change": 0.000031836796551942825,
+      "paired_sample_sd": 0.0002968383429556084,
+      "percent_change_of_means": 0.3416064050064227,
+      "improved_seeds": 1,
+      "per_seed_percent_changes": [
+        -2.6474655325785412,
+        3.1369152982125614,
+        -0.1974675044509655
+      ]
+    }
+  },
+  "parameter_counts": {
+    "current": {
+      "plant": 10439,
+      "fungus": 10439
+    },
+    "history": {
+      "plant": 11207,
+      "fungus": 11207
+    }
+  },
+  "survival": {
+    "42": {
+      "current": {
+        "plant": 1,
+        "fungus": 1
+      },
+      "history": {
+        "plant": 1,
+        "fungus": 1
+      }
+    },
+    "43": {
+      "current": {
+        "plant": 1,
+        "fungus": 1
+      },
+      "history": {
+        "plant": 1,
+        "fungus": 1
+      }
+    },
+    "44": {
+      "current": {
+        "plant": 1,
+        "fungus": 1
+      },
+      "history": {
+        "plant": 1,
+        "fungus": 1
+      }
+    }
+  },
+  "worst_relative_phosphorus_balance_error": 7.407195201224148e-9
+}

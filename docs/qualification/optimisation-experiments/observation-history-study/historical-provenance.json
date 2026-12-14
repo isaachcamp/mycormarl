@@ -1,0 +1,41 @@
+{
+  "runtime": {
+    "python": "3.12.9 (main, Feb  5 2025, 18:58:23) [Clang 19.1.6 ]",
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "jax": "0.9.0",
+    "flax": "0.12.3",
+    "numpy": "2.3.5",
+    "optax": "0.2.6",
+    "devices": [
+      "TFRT_CPU_0"
+    ]
+  },
+  "artifacts": {
+    "history_env.py": "c706029f00b510de6f34ad5f42fd4f1109349e0d78b94f3392ac67c3d988b6d9",
+    "run.py": "7ea9894d8e792c3ab828dc70c6381c5fb502f15566f1b24686ca106bef5eefbe",
+    "test_history.py": "2df3d16c25ae31f3e9bcced84dc116be0a72bb0c534b1d0d1d978f992c21c7dd",
+    "run_v2.py": "ae385a6ec42f9d2932497a6bec105fa262f30292348484a1df6b604369244e9b"
+  },
+  "core_revision": "1854d18",
+  "core_observation_change": "PPO observation-shape validation allows explicitly wrapped history width; no learning/environment biological code changes",
+  "tests": "4 passed in 8.10s; three-step ordering/final bootstrap; terminal vs autoreset; critic excludes history; frames=1 bitwise core equivalence",
+  "review": "Parent independently reviewed wrapper and matched initialization before launch; repeated current frame padding, last 2 policy observations only, original compact critic unchanged.",
+  "reproduction_command": "MPLCONFIGDIR=/private/tmp/mycormarl-mpl PYTHONPATH=/private/tmp/mycormarl-observation-history-20261204/source/src:/private/tmp/mycormarl-observation-history-20261204 /Users/campbelli/Documents/MARL-community-assembly/code/mycormarl/.venv/bin/python -u /private/tmp/mycormarl-observation-history-20261204/run_v2.py",
+  "tests_command": "MPLCONFIGDIR=/private/tmp/mycormarl-mpl PYTHONPATH=/private/tmp/mycormarl-observation-history-20261204/source/src:/private/tmp/mycormarl-observation-history-20261204 /Users/campbelli/Documents/MARL-community-assembly/code/mycormarl/.venv/bin/python -m pytest -q /private/tmp/mycormarl-observation-history-20261204/test_history.py",
+  "protocol_sha256": "47ef45d9cf4dbb73f738a2b01b4049d594fa5fbcc2395d5b9d168b862b732994",
+  "infrastructure_interruption": "infrastructure-interruption.json: seed43/history update0 executable closure metadata mismatch; no transitions consumed; per-case compilation correction only",
+  "core_revision_full": "1854d180d8868c1885377595882d337b22f11f7f",
+  "supplementary_artifact_sha256": {
+    "smoke.py": "098328fc6926fb418f8b84a6d81df5e29d495457d28f199d0e4f94994f87760c",
+    "check_resume.py": "3d7f30abc4885053b8ac67878d996b2dac27cabb2bc13aef25efdccffb83f602",
+    "audit.py": "9c05ff5f6c926d5fccbb482ab682e084841dcc9bb2d00bad15531bc86ebc93dd",
+    "tests.log": "921eec07f1c77df7e49887483dc43419ba5d6414613d74ccbfdf611642e7b958",
+    "smoke.log": "84e5f000e9e6d89549b5a40cbc30a2a31b19be85d0dba4b135aeeff49055d7f4",
+    "infrastructure-interruption.json": "3de21424ff7df90487a606c497808d5fde9699de2bf33ba78a75686158fb3ba3"
+  },
+  "final_independent_audit": "Passed six-case source/protocol/checkpoint/qualification audit; audit.json and audit.log",
+  "final_audit_sha256": {
+    "audit.json": "0e54c4191a038ce9aa00e6eb47472d7afc9f998310c5f29495b8019e9dc61931",
+    "audit.log": "5b31d544e0cb1ed13ca168ad324c58ea837faabcb90ff339882cbad1d5b71fdf"
+  }
+}

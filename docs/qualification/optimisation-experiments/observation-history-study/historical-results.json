@@ -1,0 +1,438 @@
+{
+  "status": "complete",
+  "source_revision": "1854d18",
+  "ppo": {
+    "TOTAL_TIMESTEPS": 19456,
+    "RUN_TIMESTEPS": 1024,
+    "NUM_STEPS": 128,
+    "NUM_ENVS": 1,
+    "NUM_ACTORS": 2,
+    "UPDATE_EPOCHS": 4,
+    "NUM_MINIBATCHES": 4,
+    "DISCOUNT_HALF_LIFE_DAYS": null,
+    "GAE_LAMBDA": 0.95,
+    "VF_COEF": 0.5,
+    "CLIP_EPS": 0.2,
+    "ACTIVATION": "tanh",
+    "LR": 0.00025,
+    "PLANT_INITIAL_TRADE": 0.05,
+    "FUNGUS_INITIAL_TRADE": 0.75,
+    "NORMALIZE_CRITIC_TARGETS": true,
+    "FINITE_HORIZON_RETURNS": true,
+    "TRADE_ONLY": false,
+    "CRITIC_MODE": "compact"
+  },
+  "environment": {
+    "max_steps": 4800,
+    "dt": 0.025,
+    "allocation_rate_step": 0.02,
+    "allocation_max_substeps": 65536,
+    "consumer_mode": "mixed",
+    "soil_radius_cm": 50,
+    "soil_depth_cm": 100,
+    "radial_interval_cm": 0.05,
+    "depth_interval_cm": 0.05,
+    "initial_solution_p_um": 1,
+    "initial_solution_p_depth_profile": null,
+    "phosphate_diffusion_coefficient_cm2_s": 0.00001,
+    "b_p": 239,
+    "phosphate_impedance_factor": 0.308,
+    "diffusion_cfl_safety": 0.8,
+    "uptake_reference_time_days": 1,
+    "uptake_transition_exponent": 2,
+    "theta_water": 0.3,
+    "observe_outgoing_trade": true
+  },
+  "species": {
+    "plant": {
+      "initial_biomass": 0.01,
+      "initial_c_pool": null,
+      "initial_p_pool": null,
+      "kleaf": 0.68,
+      "kfroot": 0.18,
+      "amass": 0.05,
+      "jmax": 0.00000326,
+      "km": 0.0058,
+      "root_radius": 0.01,
+      "specific_root_length": 25434.3,
+      "root_length_density": 1,
+      "beta_root_distribution": 0.96,
+      "max_rooting_depth_cm": 150,
+      "gamma_c": 0.402,
+      "gamma_p": 1.92,
+      "reproduction_cost_scale": 1,
+      "kappa_c": 0.007,
+      "kappa_p": 0,
+      "death_fraction": 0.2,
+      "biomass_cap": 50,
+      "biomass_observation_reference": 50
+    },
+    "fungus": {
+      "initial_biomass": 0.001,
+      "initial_c_pool": null,
+      "initial_p_pool": null,
+      "gamma_c": 0.5,
+      "gamma_p": 1.3,
+      "reproduction_cost_scale": 1,
+      "kappa_c": 0.015,
+      "kappa_p": 0,
+      "death_fraction": 0.05,
+      "hyphal_radius": 0.0005,
+      "hyphal_tissue_carbon_density": 0.1155,
+      "saturation_density": 2000,
+      "jmax": 0.00000326,
+      "km": 0.0058,
+      "irm_fraction": 0
+    }
+  },
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "evaluation_seed": 42000,
+  "padding": "repeat reset observation",
+  "history_order": "current,previous,previous_previous",
+  "critic": "unchanged compact current global observation (21 features)",
+  "initialization": "copy baseline parameters; extra history input kernel rows zero; zero critic readout",
+  "source_sha256": {
+    "source/src/mycormarl/static_rollout.py": "1c62489d96e3999966bfbf550640e1f157b381227207a2588fae37a838c9866e",
+    "source/src/mycormarl/phosphate_examples.py": "891938c68ca68d50beb39ef4c1626873edc1ad4c37ff8abe4e8f98ed9f8b6cf1",
+    "source/src/mycormarl/params.py": "55c7ca898e0b9177dcc61a0d08b6deb54a54a8e0d3e9ee340cdb1419be34a134",
+    "source/src/mycormarl/checkpoint_evaluation.py": "9904fef6a61b0910c08b88b821ac4ea8846165ecf8f2ee6e2320389747728749",
+    "source/src/mycormarl/trade_only.py": "f1ad4b694a5f45fa20b6afb22b390b560e91bf627d5a77912b64b3e121411a10",
+    "source/src/mycormarl/observations.py": "b555a7412328fcbabc1969a9e09205692db10b1e2084de1f77ac6c302c3144f3",
+    "source/src/mycormarl/transition.py": "f725e4c37d48d80b9ec98545930c2ac01d79cc1bdd19695ca4b7caa409ca3ff0",
+    "source/src/mycormarl/actions.py": "067ed23e32a4be27856e89af2fde2de5206d7a9ecb44dca750a13a1ce7af5bee",
+    "source/src/mycormarl/__init__.py": "f893fca6b1ed504f91f108e0b2cdf2337e9080715daae68d9163d7b0ede0fb29",
+    "source/src/mycormarl/random_streams.py": "3400a217beae479fa6e87f463d38e6318e044ee5fb7dd0975fb32faed7e7c3cb",
+    "source/src/mycormarl/learning_qualification.py": "1092fd9e7b50f68a02a13721cffa79dfedd195ca30d4eda9de1c67dc1b9a3805",
+    "source/src/mycormarl/allocation.py": "246d94dca5857ad582f37d345428c8d05373a41ce8dae800acf2a020031ea830",
+    "source/src/mycormarl/policy_artifacts.py": "a1db295b904ccf269c379875bcce46772eb2ddf10e1ed5d4c2ab40d5ae916e9d",
+    "source/src/mycormarl/training.py": "aa8bcdc870659f9b24f15dd8447ee26b259323fa8693f60ec6a8017470ab618c",
+    "source/src/mycormarl/state.py": "2ac3b405fcfce9988c164a5ca16948604a1e49864c3e33a7a5dd397f3b272492",
+    "source/src/mycormarl/plant/photosynthesis.py": "6648272745abee75e19afb804f5e8496acdc4d9d3d29f9f37ba8d9a45177fe14",
+    "source/src/mycormarl/plant/__init__.py": "3c8f53a79bf0689cf1765f2b628d0c745c7529398b61aaf08610e15d53a65236",
+    "source/src/mycormarl/plant/traits.py": "e040854f19768cc5468d073c1e7ac061b257ad517c0890bf43c44b7c4969ebee",
+    "source/src/mycormarl/plant/roots.py": "e27f947bb57bedf2794039240d77f923438225f8605ba730aef08d86b7308034",
+    "source/src/mycormarl/environments/autoreset.py": "b9fa1c82f81c4ef2ccd429c4b993cb2029cc5581ddafef9bcd8c69a46a431020",
+    "source/src/mycormarl/environments/__init__.py": "299ba91a8e5c26f0577e3cc7644bbdd7172c2eaecd201fc3ca3eb8a920c05200",
+    "source/src/mycormarl/environments/base_mycor.py": "8ad46c4e7bca223ba47f83ce62c7e0348686b90b5a4547582daff6fb87fae30e",
+    "source/src/mycormarl/environments/policy_interval.py": "6d2a66208d294469262347c408bedca7156b913f62bb25e19b3278b4aae3fa15",
+    "source/src/mycormarl/algos/__init__.py": "339082198d361a81f3e12b5c4870760ec0feab4ddab6643f09cb70d61445fd68",
+    "source/src/mycormarl/algos/ppo.py": "cc163dda29ab725b22602de2883142a5800ae2e2220170874abb41f3b597ea06",
+    "source/src/mycormarl/soil/phosphate_diffusion.py": "e870de40a52118b84ac9913bfa3281339034738d045ba6861c54bbd5c903f1b2",
+    "source/src/mycormarl/soil/phosphate_units.py": "d0d6098ef2333c59779c8a348807512e5686cdf944598d1f541e543a21224964",
+    "source/src/mycormarl/soil/__init__.py": "df49cc9a02fb1493dce08f411c5c1eeda6b65157c7fd2c1836bb068818ad1494",
+    "source/src/mycormarl/soil/phosphate_grid.py": "8fcb260c5569c0043712b2afdd0a19b936df1c56817d0c82a7a6fa438cde3bb5",
+    "source/src/mycormarl/soil/phosphate_qualification.py": "19576563024198304fc550224ef3e4e819d23bd3d4f671b8588df16cec4bb500",
+    "source/src/mycormarl/soil/deep_soil_qualification.py": "f42ac6a05fdcefe88b1c8d5f05c512539ff3d961d54cf477b589c3b19eeb9140",
+    "source/src/mycormarl/soil/soil.py": "1ce6eb931553a59e0f347e506bb9afd7ab5873dcf4b653d547bdfe29d835a9e2",
+    "source/src/mycormarl/soil/phosphate_uptake.py": "c75fdd3e392357d622fdf3b0f9d6f37491ec9ce083b65953bfab97855fdb2d1e",
+    "source/src/mycormarl/fungus/__init__.py": "84ab3a93b6d783a5b6731bbc87bc22f68d1d45d09525028945ff6d85425c7df5",
+    "source/src/mycormarl/fungus/mycelium.py": "d56c340a3cee7acf743248919ac1cdf0eb3cc7fb07a6174da61c9862bae4f6ea",
+    "source/src/mycormarl/fungus/traits.py": "2958edff07d694ec7c54a246bf89a03eb38cb63834b6dce17aa2c24f388f2a07"
+  },
+  "derived_evidence": true,
+  "source_results_sha256": "8a45b7a8b27c745dcff7ce966707ceb0bceae48174629bf34d969561cd82a0e3",
+  "scope": "Uniform initial solution-P concentration; no imposed spatial or temporal heterogeneity",
+  "cases": {
+    "42": {
+      "current": {
+        "status": "complete",
+        "completed_updates": 152,
+        "parameter_count_per_agent": {
+          "plant": 10439,
+          "fungus": 10439
+        },
+        "training_chunks": 19,
+        "all_training_allocation_converged": true,
+        "any_training_biomass_guard_contact": false,
+        "evaluation": {
+          "fitness": {
+            "plant": 0.05511510744690895,
+            "fungus": 0.009010078385472298
+          },
+          "survival_fraction": {
+            "plant": 1,
+            "fungus": 1
+          },
+          "qualification": {
+            "allocation_converged": true,
+            "biomass_guard_contact": false,
+            "reported_values_finite": true,
+            "endpoint_stocks_nonnegative": true,
+            "endpoint_phosphorus_balance_passes": true,
+            "maximum_relative_p_balance_error": 0.00001,
+            "worst_relative_p_balance_error": 7.333946191708384e-9
+          },
+          "final_living_biomass": {
+            "plant": 0.019344497472047806,
+            "fungus": 0.0017849992727860808
+          },
+          "actions": {
+            "plant": [
+              1.5820183753967285,
+              0.3867172300815582,
+              2.281076431274414
+            ],
+            "fungus": [
+              2.542475938796997,
+              0.17802071571350098,
+              2.0420122146606445
+            ]
+          }
+        },
+        "evaluation_steps": 4800,
+        "evaluation_days": 120
+      },
+      "history": {
+        "status": "complete",
+        "completed_updates": 152,
+        "parameter_count_per_agent": {
+          "plant": 11207,
+          "fungus": 11207
+        },
+        "training_chunks": 19,
+        "all_training_allocation_converged": true,
+        "any_training_biomass_guard_contact": false,
+        "evaluation": {
+          "fitness": {
+            "plant": 0.055000707507133484,
+            "fungus": 0.00877153966575861
+          },
+          "survival_fraction": {
+            "plant": 1,
+            "fungus": 1
+          },
+          "qualification": {
+            "allocation_converged": true,
+            "biomass_guard_contact": false,
+            "reported_values_finite": true,
+            "endpoint_stocks_nonnegative": true,
+            "endpoint_phosphorus_balance_passes": true,
+            "maximum_relative_p_balance_error": 0.00001,
+            "worst_relative_p_balance_error": 7.28672974450217e-9
+          },
+          "final_living_biomass": {
+            "plant": 0.019668497145175934,
+            "fungus": 0.001723335008136928
+          },
+          "actions": {
+            "plant": [
+              1.5464081764221191,
+              0.3953673243522644,
+              2.2491133213043213
+            ],
+            "fungus": [
+              2.503786087036133,
+              0.1699201762676239,
+              2.0629119873046875
+            ]
+          }
+        },
+        "evaluation_steps": 4800,
+        "evaluation_days": 120
+      }
+    },
+    "43": {
+      "history": {
+        "status": "complete",
+        "completed_updates": 152,
+        "parameter_count_per_agent": {
+          "plant": 11207,
+          "fungus": 11207
+        },
+        "training_chunks": 19,
+        "all_training_allocation_converged": true,
+        "any_training_biomass_guard_contact": false,
+        "evaluation": {
+          "fitness": {
+            "plant": 0.05564896762371063,
+            "fungus": 0.011489984579384327
+          },
+          "survival_fraction": {
+            "plant": 1,
+            "fungus": 1
+          },
+          "qualification": {
+            "allocation_converged": true,
+            "biomass_guard_contact": false,
+            "reported_values_finite": true,
+            "endpoint_stocks_nonnegative": true,
+            "endpoint_phosphorus_balance_passes": true,
+            "maximum_relative_p_balance_error": 0.00001,
+            "worst_relative_p_balance_error": 7.092019451944798e-9
+          },
+          "final_living_biomass": {
+            "plant": 0.025263436138629913,
+            "fungus": 0.001612546038813889
+          },
+          "actions": {
+            "plant": [
+              0.7924153208732605,
+              0.5474373698234558,
+              1.9957470893859863
+            ],
+            "fungus": [
+              0.9474110007286072,
+              0.13704080879688263,
+              2.5650196075439453
+            ]
+          }
+        },
+        "evaluation_steps": 4800,
+        "evaluation_days": 120
+      },
+      "current": {
+        "status": "complete",
+        "completed_updates": 152,
+        "parameter_count_per_agent": {
+          "plant": 10439,
+          "fungus": 10439
+        },
+        "training_chunks": 19,
+        "all_training_allocation_converged": true,
+        "any_training_biomass_guard_contact": false,
+        "evaluation": {
+          "fitness": {
+            "plant": 0.05568308383226395,
+            "fungus": 0.01114051602780819
+          },
+          "survival_fraction": {
+            "plant": 1,
+            "fungus": 1
+          },
+          "qualification": {
+            "allocation_converged": true,
+            "biomass_guard_contact": false,
+            "reported_values_finite": true,
+            "endpoint_stocks_nonnegative": true,
+            "endpoint_phosphorus_balance_passes": true,
+            "maximum_relative_p_balance_error": 0.00001,
+            "worst_relative_p_balance_error": 7.07030906333035e-9
+          },
+          "final_living_biomass": {
+            "plant": 0.02487366832792759,
+            "fungus": 0.001605345169082284
+          },
+          "actions": {
+            "plant": [
+              0.7589796185493469,
+              0.5478687286376953,
+              2.0508899688720703
+            ],
+            "fungus": [
+              1.0013539791107178,
+              0.1399497091770172,
+              2.5675134658813477
+            ]
+          }
+        },
+        "evaluation_steps": 4800,
+        "evaluation_days": 120
+      }
+    },
+    "44": {
+      "current": {
+        "status": "complete",
+        "completed_updates": 152,
+        "parameter_count_per_agent": {
+          "plant": 10439,
+          "fungus": 10439
+        },
+        "training_chunks": 19,
+        "all_training_allocation_converged": true,
+        "any_training_biomass_guard_contact": false,
+        "evaluation": {
+          "fitness": {
+            "plant": 0.05182516947388649,
+            "fungus": 0.007808597292751074
+          },
+          "survival_fraction": {
+            "plant": 1,
+            "fungus": 1
+          },
+          "qualification": {
+            "allocation_converged": true,
+            "biomass_guard_contact": false,
+            "reported_values_finite": true,
+            "endpoint_stocks_nonnegative": true,
+            "endpoint_phosphorus_balance_passes": true,
+            "maximum_relative_p_balance_error": 0.00001,
+            "worst_relative_p_balance_error": 7.399086106574932e-9
+          },
+          "final_living_biomass": {
+            "plant": 0.01624578796327114,
+            "fungus": 0.0014483592240139842
+          },
+          "actions": {
+            "plant": [
+              1.393463134765625,
+              0.26970914006233215,
+              2.2375855445861816
+            ],
+            "fungus": [
+              2.7479727268218994,
+              0.15342946350574493,
+              2.6706302165985107
+            ]
+          }
+        },
+        "evaluation_steps": 4800,
+        "evaluation_days": 120
+      },
+      "history": {
+        "status": "complete",
+        "completed_updates": 152,
+        "parameter_count_per_agent": {
+          "plant": 11207,
+          "fungus": 11207
+        },
+        "training_chunks": 19,
+        "all_training_allocation_converged": true,
+        "any_training_biomass_guard_contact": false,
+        "evaluation": {
+          "fitness": {
+            "plant": 0.05200592428445816,
+            "fungus": 0.007793177850544453
+          },
+          "survival_fraction": {
+            "plant": 1,
+            "fungus": 1
+          },
+          "qualification": {
+            "allocation_converged": true,
+            "biomass_guard_contact": false,
+            "reported_values_finite": true,
+            "endpoint_stocks_nonnegative": true,
+            "endpoint_phosphorus_balance_passes": true,
+            "maximum_relative_p_balance_error": 0.00001,
+            "worst_relative_p_balance_error": 7.407195201224148e-9
+          },
+          "final_living_biomass": {
+            "plant": 0.01632581651210785,
+            "fungus": 0.001463914173655212
+          },
+          "actions": {
+            "plant": [
+              1.3748387098312378,
+              0.26918864250183105,
+              2.212803840637207
+            ],
+            "fungus": [
+              2.8051633834838867,
+              0.1578177809715271,
+              2.6492936611175537
+            ]
+          }
+        },
+        "evaluation_steps": 4800,
+        "evaluation_days": 120
+      }
+    }
+  },
+  "omitted_from_compact_evidence": [
+    "Per-update metrics and endpoint stock ledgers; retained with full source and checkpoints in the original sandbox bundle"
+  ]
+}

@@ -699,7 +699,8 @@ def make_train(
     )
     if run_timesteps < rollout_timesteps or run_timesteps % rollout_timesteps:
         raise ValueError("RUN_TIMESTEPS must contain whole PPO updates")
-    observation_shape = (6,) if env.config.observe_outgoing_trade else (5,)
+    local_width = 6 if env.config.observe_outgoing_trade else 5
+    observation_shape = (local_width * getattr(env, "observation_history_frames", 1),)
     if any(env.observation_spaces[agent].shape != observation_shape for agent in env.agents):
         raise ValueError("actor-critic observation spaces must match the environment contract")
 

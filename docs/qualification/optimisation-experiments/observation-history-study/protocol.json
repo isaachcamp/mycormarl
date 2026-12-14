@@ -1,0 +1,26 @@
+{
+  "environment": {
+    "max_steps": 4800,
+    "dt": 0.025,
+    "soil_radius_cm": 50.0,
+    "soil_depth_cm": 100.0,
+    "radial_interval_cm": 0.05,
+    "depth_interval_cm": 0.05,
+    "initial_solution_p_um": 1.0,
+    "initial_solution_p_depth_profile": null,
+    "observe_outgoing_trade": true
+  },
+  "history_frames": 3,
+  "ppo": {
+    "NUM_ENVS": 1,
+    "NUM_STEPS": 128,
+    "NUM_MINIBATCHES": 4,
+    "UPDATE_EPOCHS": 4,
+    "PLANT_INITIAL_TRADE": 0.05,
+    "FUNGUS_INITIAL_TRADE": 0.75
+  },
+  "ppo_updates": 152,
+  "ppo_chunk_updates": 8,
+  "ppo_seeds": [42, 43, 44],
+  "ppo_evaluation_seed": 42000
+}

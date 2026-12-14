@@ -1,0 +1,77 @@
+{
+  "status": "passed",
+  "checks": {
+    "42/current": {
+      "checkpoint_sha256": "03dbaef2f045624c11d7d7243adf1fd596038b8141e639b297c0a92d3fc15b0a",
+      "updates": 152,
+      "transitions": 19456,
+      "chunks": 19,
+      "observation_width": 6,
+      "parameter_count_per_agent": {
+        "plant": 10439,
+        "fungus": 10439
+      },
+      "relative_phosphorus_balance_error": 7.333946191708384e-9
+    },
+    "42/history": {
+      "checkpoint_sha256": "94715433ff75d8f6ba82a8456c2a3c701039bb7208eab3dfcc3a92577a621b27",
+      "updates": 152,
+      "transitions": 19456,
+      "chunks": 19,
+      "observation_width": 18,
+      "parameter_count_per_agent": {
+        "plant": 11207,
+        "fungus": 11207
+      },
+      "relative_phosphorus_balance_error": 7.28672974450217e-9
+    },
+    "43/current": {
+      "checkpoint_sha256": "8f31dc14e4621b5e7793d96f13249d759a20a51cff8566c869185e6acb4f2348",
+      "updates": 152,
+      "transitions": 19456,
+      "chunks": 19,
+      "observation_width": 6,
+      "parameter_count_per_agent": {
+        "plant": 10439,
+        "fungus": 10439
+      },
+      "relative_phosphorus_balance_error": 7.07030906333035e-9
+    },
+    "43/history": {
+      "checkpoint_sha256": "107ef9e8e62d857fa764d77003eaad0d317264eb66d14c61a92d63f16fda58df",
+      "updates": 152,
+      "transitions": 19456,
+      "chunks": 19,
+      "observation_width": 18,
+      "parameter_count_per_agent": {
+        "plant": 11207,
+        "fungus": 11207
+      },
+      "relative_phosphorus_balance_error": 7.092019451944798e-9
+    },
+    "44/current": {
+      "checkpoint_sha256": "d0cf728aa406f03cb5274bf809a34914c77aebaf9e06e339cda46e21b2cc506f",
+      "updates": 152,
+      "transitions": 19456,
+      "chunks": 19,
+      "observation_width": 6,
+      "parameter_count_per_agent": {
+        "plant": 10439,
+        "fungus": 10439
+      },
+      "relative_phosphorus_balance_error": 7.399086106574932e-9
+    },
+    "44/history": {
+      "checkpoint_sha256": "af033621a15371432cca101c6fecb580969b5c2799eacbf1ed96c915303205da",
+      "updates": 152,
+      "transitions": 19456,
+      "chunks": 19,
+      "observation_width": 18,
+      "parameter_count_per_agent": {
+        "plant": 11207,
+        "fungus": 11207
+      },
+      "relative_phosphorus_balance_error": 7.407195201224148e-9
+    }
+  }
+}

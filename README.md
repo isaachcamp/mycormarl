@@ -78,6 +78,8 @@ multi-seed performance comparison, runtime checks and Orchid submission/resume c
 compiled-chunk comparisons, host/checkpoint timings and JAX traces.
 The [optimisation experiment summary](docs/optimisation-experiments.md) consolidates
 the CPU audit, production A100 batching, bottleneck review and large-chunk results.
+The [observation-history pilot](docs/qualification/optimisation-experiments/observation-history-study/README.md)
+records the uniform-P result, its heterogeneous-field limitation, and the paired study runner.
 
 Training now writes compact metrics and resumable checkpoints in bounded
 chunks. See [training history and restart](docs/training-history.md) for
